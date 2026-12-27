@@ -54,7 +54,10 @@ export function askClear(after = () => {}) {
 export function photosInUse() {
   let draft = [];
   try { draft = JSON.parse(localStorage.getItem('morsel.mealDraft')) || []; } catch { /* none */ }
-  return [...turns.filter((t) => t.photos?.length).slice(-2).flatMap((t) => t.photos), ...draft.flatMap((i) => i.photos || []), ...attached];
+  const stored = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+  const waiting = (stored('morsel.later') || []).flatMap((e) => e.photos);
+  const cooking = (stored('morsel.cooking')?.items || []).flatMap((i) => i.photos);
+  return [...turns.filter((t) => t.photos?.length).slice(-2).flatMap((t) => t.photos), ...draft.flatMap((i) => i.photos || []), ...waiting, ...cooking, ...attached];
 }
 
 export async function attach(files) {
@@ -127,22 +130,29 @@ function draftView(card) {
     list, totals, type, action);
 }
 
+const ROOM = 3_600_000;
+/** The stored photos, shrunk to fit rather than dropped. */
+export async function fitPhotos(ids, room = ROOM) {
+  let full = (await Promise.all(ids.map(async (id) => (await store.getPhoto(id))?.full))).filter(Boolean);
+  const size = () => full.reduce((n, data) => n + data.length, 0);
+  for (const [max, quality] of [[1200, 0.7], [1024, 0.65], [800, 0.6], [640, 0.55]]) {
+    if (size() <= room) break;
+    full = await Promise.all(full.map((data) => store.shrink(data, max, quality)));
+  }
+  return full;
+}
+
 /** What the server needs to know about the conversation so far. */
 async function history() {
   const recent = turns.filter((t) => !t.error || t.cards?.length).slice(-16);
   // Newest photos first, within what one request can carry (Vercel stops at 4.5 MB).
-  // A big meal is shrunk to fit rather than dropped.
   const images = new Map();
-  let room = 3_600_000;
+  let room = ROOM;
   for (const t of recent.filter((t) => t.photos?.length).slice(-2).reverse()) {
-    let full = (await Promise.all(t.photos.map(async (id) => (await store.getPhoto(id))?.full))).filter(Boolean);
-    const size = () => full.reduce((n, data) => n + data.length, 0);
-    if (size() > room && images.size) break;
-    for (const [max, quality] of [[1200, 0.7], [1024, 0.65], [800, 0.6], [640, 0.55]]) {
-      if (size() <= room) break;
-      full = await Promise.all(full.map((data) => store.shrink(data, max, quality)));
-    }
-    room -= size();
+    const full = await fitPhotos(t.photos, room);
+    const size = full.reduce((n, data) => n + data.length, 0);
+    if (size > room && images.size) break;
+    room -= size;
     images.set(t, full);
   }
   return recent.map((t) => ({
@@ -207,6 +217,19 @@ export function sendMeal(items) {
     count: item.photos.length,
   }));
   turns.push({ role: 'user', text: `Log this meal.\n${groups.map((g) => g.label).join('\n')}${dayNote()}`, photos: items.flatMap((i) => i.photos), groups });
+  logDay = null;
+  keep();
+  ask();
+  return true;
+}
+
+/** From the "Eating" sheet. Dated when the photos were taken, even if uploaded later. */
+export function sendEating(entry) {
+  if (!ready()) return false;
+  const at = new Date(entry.ts).toTimeString().slice(0, 5);
+  const weight = entry.weight.trim();
+  const scaleNote = weight ? `\nKitchen scale shows ${weight}${/^[\d.]+$/.test(weight) ? ` ${store.settings().foodUnit || 'g'}` : ''}.` : '';
+  turns.push({ role: 'user', text: `${entry.note.trim() || 'Log this.'}${scaleNote}\nThis was ${entry.mealType}, eaten on ${entry.date}${entry.date === dayKey(new Date(entry.ts)) ? ` around ${at}` : ''}.`, photos: entry.photos });
   logDay = null;
   keep();
   ask();

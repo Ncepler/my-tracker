@@ -6,6 +6,8 @@ import { addFood, editMeal, MEALS, chooseMeal, pickedMeal } from './editor.js';
 import { openScanner } from './scan.js';
 import { openCalculator } from './calc.js';
 import { openBuilder } from './meal.js';
+import { startEating } from './eating.js';
+import { openCooking, recipes, eatRecipe } from './views/cooking.js';
 import { setLogDay } from './views/chat.js';
 import { openSleep, openWater, openPushups } from './habits.js';
 import { openStart, editWorkout, screenshotButton, hasWorkout } from './views/workout.js';
@@ -16,13 +18,20 @@ export function openAddMenu() {
   showMenu();
 }
 
+const photoInput = (capture) => h('input', { type: 'file', accept: 'image/*', capture: capture && 'environment', multiple: !capture, class: 'sr', onchange: (e) => {
+  const files = [...e.target.files];
+  if (files.length) startEating(files);
+} });
+
+/** Snap my food: cooking on the left, eating on the right. */
+function openSnap() {
+  backTo(showMenu);
+  openSheet('Snap my food', h('div', { class: 'two snap' },
+    h('button', { class: 'press', onclick: openCooking }, icon('food'), h('b', {}, 'Cooking'), h('span', { class: 'small muted' }, 'Add ingredients, ask questions, save the recipe')),
+    h('label', { class: 'press tappable' }, icon('camera'), h('b', {}, 'Eating'), h('span', { class: 'small muted' }, 'Opens the camera. Upload now or later'), photoInput(true))));
+}
+
 function showMenu() {
-  const pick = (capture) => h('input', { type: 'file', accept: 'image/*', capture: capture && 'environment', multiple: !capture, class: 'sr', onchange: async (e) => {
-    const files = [...e.target.files];
-    if (!files.length) return;
-    closeSheet();
-    await openBuilder(files, { from: showMenu });
-  } });
   const go = (fn) => () => { backTo(showMenu); fn(); };
   const tile = (name, label, onclick) => h('button', { class: 'press', onclick }, icon(name), label);
   // Photos and chat are dated by Claude, so say which day when it isn't today.
@@ -30,8 +39,8 @@ function showMenu() {
   openSheet(store.state.date === dayKey() ? 'Add' : `Add to ${niceDay(store.state.date)}`, h('div', { class: 'stack' },
     segmented(MEALS, pickedMeal(), chooseMeal, 'Which meal'),
     h('div', { class: 'menu' },
-      h('label', { class: 'btn primary', style: 'grid-column:1/-1;min-height:64px', onclick: dated }, icon('camera'), 'Snap my food', pick(true)),
-      h('label', { class: 'btn', style: 'border-radius:18px;min-height:88px', onclick: dated }, icon('image'), 'From library', pick(false)),
+      h('button', { class: 'btn primary', style: 'grid-column:1/-1;min-height:64px', onclick: openSnap }, icon('camera'), 'Snap my food'),
+      h('label', { class: 'btn', style: 'border-radius:18px;min-height:88px', onclick: dated }, icon('image'), 'From library', photoInput(false)),
       tile('chat', 'Describe it', () => { dated(); closeSheet(); location.hash = '#chat'; }),
       tile('food', 'Meal, food by food', () => { dated(); closeSheet(); openBuilder([], { from: showMenu }); }),
       tile('barcode', 'Scan barcode', go(() => openScanner())),
@@ -56,7 +65,9 @@ export function openSearch({ title = 'Search foods', onPick } = {}) {
   const recent = () => {
     const seen = new Set();
     const meals = store.all().filter((r) => r.kind === 'meal' && !r.deleted).sort((a, b) => b.ts - a.ts).filter((m) => !seen.has(m.name.toLowerCase()) && seen.add(m.name.toLowerCase())).slice(0, 12);
-    results.replaceChildren(...(meals.length && !onPick ? [h('h2', {}, 'Log again'), ...meals.map((m) => h('button', { class: 'row tappable', onclick: () => {
+    const mine = onPick ? [] : recipes().slice(0, 6);
+    const saved = mine.length ? [h('h2', {}, 'My recipes'), ...mine.map((r) => h('button', { class: 'row tappable', onclick: () => eatRecipe(r) }, h('div', { class: 'grow' }, h('div', { class: 'title' }, r.name), h('div', { class: 'small muted' }, `Makes ${r.servings}`)), icon('plus')))] : [];
+    results.replaceChildren(...saved, ...(meals.length && !onPick ? [h('h2', {}, 'Log again'), ...meals.map((m) => h('button', { class: 'row tappable', onclick: () => {
       const saved = store.save({ ...structuredClone(m), id: store.uid('m'), date: store.state.date, ts: Date.now(), mealType: pickedMeal() });
       toast(`Logged ${m.name}`, { action: 'Edit', onAction: () => editMeal(saved.id) });
       closeSheet();

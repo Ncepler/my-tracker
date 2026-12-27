@@ -1,3 +1,5 @@
+import { openCooking, isCooking } from './cooking.js';
+import { waiting, openEating, thumb as photoThumb } from '../eating.js';
 import { hasWorkout, resumeWorkout } from './workout.js';
 import { h, icon, fmt, niceDay, parseDay } from '../ui.js';
 import * as store from '../store.js';
@@ -82,6 +84,11 @@ function dayDetail(date) {
       habit('Sleep', sleep ? `${sleep.hours} h` : 'Add', openSleep),
       habit('Water', water ? waterText(water.ml) : 'Add', openWater),
       habit('Pushups', done >= PUSHUP_GOAL ? `${done} ✓` : done ? `${PUSHUP_GOAL - done} left` : 'Add', () => openPushups(date))),
+    date === dayKey() && isCooking() && h('button', { class: 'btn block', style: 'margin-top:8px', onclick: openCooking }, icon('food'), 'Cooking in progress · Open'),
+    date === dayKey() && waiting().length > 0 && [h('h2', {}, 'Waiting to upload'), h('div', { class: 'stack' }, waiting().map((e) => h('button', { class: 'row tappable', onclick: () => openEating(e.id) },
+      e.photos[0] ? photoThumb(e.photos[0], { class: 'thumb' }) : h('div', { class: 'thumb' }, icon('food')),
+      h('div', { class: 'grow' }, h('div', { class: 'title' }, e.note.trim() || `${e.photos.length} photo${e.photos.length === 1 ? '' : 's'}`), h('div', { class: 'small muted' }, `${e.date === dayKey() ? '' : `${niceDay(e.date)} · `}Not counted yet`)),
+      icon('right'))))],
     date === dayKey() && hasWorkout() && h('button', { class: 'btn primary block', style: 'margin-top:8px', onclick: resumeWorkout }, icon('weight'), 'Workout in progress · Resume'),
     date === dayKey() && sleepButton(),
     date === dayKey() && h('button', { class: 'btn block', style: 'margin-top:8px', onclick: openFeel }, 'How I’m feeling'),

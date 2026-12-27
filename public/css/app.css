@@ -341,3 +341,11 @@ details input { margin-top: 6px; }
 .pick[aria-pressed="true"] > svg { opacity: 1; }
 .pick-add { position: sticky; bottom: 0; }
 select { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 10px; }
+
+/* snap my food */
+.snap > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 190px; padding: 18px 12px; text-align: center; background: var(--card); border-radius: var(--radius); }
+.snap > * > svg { width: 36px; height: 36px; color: var(--accent); }
+.snap b { font-size: 19px; }
+.cooking .bubble { width: fit-content; }
+.cooking .bubble.user { margin-left: auto; }
+.cooking form { align-items: center; }
