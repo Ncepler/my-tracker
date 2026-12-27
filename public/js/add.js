@@ -6,6 +6,7 @@ import { addFood, editMeal, mealTypeNow } from './editor.js';
 import { openScanner } from './scan.js';
 import { openCalculator } from './calc.js';
 import { openBuilder } from './meal.js';
+import { openSleep, openWater } from './habits.js';
 import { EXERCISE, estimateBurn, mealTotals, dayKey } from './shared/nutrition.js';
 
 export function openAddMenu() {
@@ -25,6 +26,8 @@ export function openAddMenu() {
     tile('scale', 'Scale calculator', () => openCalculator()),
     tile('run', 'Exercise', () => openExercise()),
     tile('weight', 'Body weight', openWeight),
+    tile('moon', 'Sleep', openSleep),
+    tile('drop', 'Water', openWater),
     h('label', { class: 'btn', style: 'border-radius:18px;min-height:88px', onclick: () => (store.state.date = dayKey()) }, icon('image'), 'From library', pick(false))));
 }
 

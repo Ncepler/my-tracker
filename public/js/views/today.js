@@ -3,6 +3,9 @@ import * as store from '../store.js';
 import { mealTotals, dayKey, servingReport } from '../shared/nutrition.js';
 import { editMeal } from '../editor.js';
 import { openAddMenu, openExercise } from '../add.js';
+import { recoveryTips } from '../shared/health.js';
+import { tipCards } from './health.js';
+import { openSleep, openWater, waterText } from '../habits.js';
 
 function ring(ratio) {
   const r = 46, c = 2 * Math.PI * r;
@@ -39,6 +42,10 @@ export function dayDetail(date) {
   const d = store.day(date);
   const t = s.targets;
   const servings = servingReport(d, s);
+  const tips = recoveryTips(d, s);
+  const saved = (kind) => { const r = store.get(`${kind}-${date}`); return r && !r.deleted ? r : null; };
+  const sleep = saved('sleep'), water = saved('water');
+  const habit = (label, value, open) => h('button', { class: 'card tappable habit', onclick: () => { store.state.date = date; open(); } }, h('div', { class: 'small muted' }, label), h('b', { class: 'num' }, value));
   const budget = t.kcal + (s.addBurned ? d.burned : 0);
   const left = budget - d.total.kcal;
   const macro = (label, key, color) => h('div', { class: 'card macro' },
@@ -54,6 +61,7 @@ export function dayDetail(date) {
         h('div', { class: 'small muted num' }, `${fmt(d.total.kcal)} eaten of ${fmt(budget)}${d.burned ? ` · ${fmt(d.burned)} burned` : ''}`)),
       ring(d.total.kcal / budget)),
     h('div', { class: 'macros' }, macro('Protein', 'protein', 'var(--protein)'), macro('Carbs', 'carbs', 'var(--carbs)'), macro('Sugar', 'sugar', 'var(--sugar)'), macro('Fat', 'fat', 'var(--fat)')),
+    h('div', { class: 'two', style: 'margin-top:8px' }, habit('Sleep', sleep ? `${sleep.hours} h` : 'Add', openSleep), habit('Water', water ? waterText(water.ml) : 'Add', openWater)),
     h('h2', {}, 'Food'),
     h('div', { class: 'stack' }, d.meals.length
       ? d.meals.map((m) => {
@@ -66,6 +74,7 @@ export function dayDetail(date) {
     servings.length > 0 && [h('h2', {}, 'Servings'), h('div', { class: 'stack' }, servings.map(servingCard))],
     d.exercise.length > 0 && [h('h2', {}, 'Exercise'), h('div', { class: 'stack' }, d.exercise.map((e) => h('button', { class: 'row tappable', onclick: () => openExercise(e) },
       h('div', { class: 'thumb' }, icon('run')), h('div', { class: 'grow' }, h('div', { class: 'title' }, e.name)), h('b', { class: 'num' }, `−${fmt(e.kcal)}`))))],
+    tips.length > 0 && [h('h2', {}, 'Recovery food'), tipCards(tips.slice(0, 3)), tips.length > 3 && date === dayKey() && h('button', { class: 'btn block', style: 'margin-top:8px', onclick: () => (location.hash = '#health') }, 'More ideas')],
   ];
 }
 
@@ -92,9 +101,10 @@ export function render(view, redraw) {
       h('div', { class: 'flex' },
         streak > 0 && h('span', { class: 'small muted', style: 'font-weight:700' }, `${streak} day streak`),
         h('button', { class: 'icon-btn', 'aria-label': 'Previous week', onclick: () => move(-7) }, icon('left')),
-        h('button', { class: 'icon-btn', 'aria-label': 'Next week', disabled: week.includes(today), onclick: () => move(7) }, icon('right')))),
+        h('button', { class: 'icon-btn', 'aria-label': 'Next week', disabled: week.includes(today), onclick: () => move(7) }, icon('right')),
+        h('button', { class: 'icon-btn', 'aria-label': 'Settings', onclick: () => (location.hash = '#settings') }, icon('gear')))),
     h('div', { class: 'week' }, week.map((k) => h('button', { 'aria-pressed': String(k === date), 'aria-label': niceDay(k), disabled: k > today, onclick: () => { store.state.date = k; redraw(); } },
       niceDay(k, { weekday: 'narrow' }), h('b', {}, String(parseDay(k).getDate())), h('i', { class: store.day(k).meals.length ? 'on' : '' })))),
-    ...dayDetail(date).flat().filter(Boolean),
+    ...dayDetail(date).flat(2).filter(Boolean),
   );
 }

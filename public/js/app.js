@@ -9,10 +9,11 @@ import * as today from './views/today.js';
 import * as calendar from './views/calendar.js';
 import * as chat from './views/chat.js';
 import * as settings from './views/settings.js';
+import * as health from './views/health.js';
 
 const view = document.getElementById('view');
 const tabs = document.getElementById('tabs');
-const VIEWS = { today, calendar, chat, settings };
+const VIEWS = { today, calendar, health, chat, settings };
 let locked = false;
 const route = () => (VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'today');
 
@@ -24,7 +25,7 @@ function drawTabs() {
   tabs.replaceChildren(
     tab('today', 'home', 'Today'), tab('calendar', 'calendar', 'Calendar'),
     h('button', { class: 'tab plus', 'aria-label': 'Add', onclick: openAddMenu }, h('span', {}, icon('plus'))),
-    tab('chat', 'chat', 'Chat'), tab('settings', 'gear', 'Settings'));
+    tab('health', 'heart', 'Health'), tab('chat', 'chat', 'Chat'));
 }
 
 function draw() {
@@ -68,7 +69,7 @@ window.addEventListener('hashchange', () => {
 });
 window.addEventListener('morsel:locked', () => !locked && lock('Enter your passcode again.'));
 // Redraw after data changes, except chat, which repaints itself and must not lose the keyboard.
-store.onChange(() => { if (route() === 'today' || route() === 'calendar') draw(); });
+store.onChange(() => { if (['today', 'calendar', 'health'].includes(route())) draw(); });
 
 let lastDay = dayKey();
 document.addEventListener('visibilitychange', () => {

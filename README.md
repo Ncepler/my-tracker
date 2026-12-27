@@ -35,6 +35,9 @@ The ntfy topic works like a password: anyone who knows the name can read your no
 - **Chat**: "plus a spoonful of peanut butter", "ran 5K", "lifted for 40 minutes".
 - **+ → Scan barcode**: barcodes and product QR codes.
 - **Servings**: under each day, foods with a label serving show how many servings you had, how many more fit, and a red-to-green meter.
+- **Recovery food**: after you log exercise, Today and Health suggest what to eat, each marked with how strong the evidence is.
+- **Sleep and water**: from +, Today, or by telling the chat.
+- **Health**: a score from the last 7 days, what's helping, what's hurting, and where your sugar and protein come from. It isn't a medical check. Settings is the gear on Today.
 - **Calendar**: calories, protein, carbs or sugar on every day.
 
 ## Cost

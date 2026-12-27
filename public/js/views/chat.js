@@ -4,6 +4,7 @@ import { chat, creds } from '../api.js';
 import { dayKey } from '../shared/nutrition.js';
 import { itemList, MEALS } from '../editor.js';
 import { micButton, join } from '../voice.js';
+import { saveSleep, addWater, waterText } from '../habits.js';
 import { openBuilder, closeBuilder } from '../meal.js';
 
 export const MAX_PHOTOS = 5;
@@ -41,7 +42,11 @@ function findCard(id) {
 }
 
 function logCard(card) {
-  if (card.type === 'exercise') {
+  if (card.type === 'sleep') {
+    saveSleep(card);
+  } else if (card.type === 'water') {
+    addWater(card.date, card.ml);
+  } else if (card.type === 'exercise') {
     const saved = store.save({ id: card.recordId || store.uid('e'), kind: 'exercise', date: card.date, ts: Date.now(), exercise: card.exercise, name: card.name, minutes: card.minutes, distanceKm: card.distanceKm, intensity: card.intensity, kcal: card.kcal });
     card.recordId = saved.id;
   } else {
@@ -61,6 +66,10 @@ function draftView(card) {
   const when = card.date === dayKey() ? '' : ` · ${niceDay(card.date)}`;
   const action = h('button', { class: `btn block${logged ? '' : ' primary'}`, disabled: logged, onclick: () => logCard(card) },
     logged ? 'Logged ✓' : card.recordId ? 'Update log' : 'Log it');
+  if (card.type === 'sleep' || card.type === 'water') {
+    const title = card.type === 'sleep' ? `${card.hours} h of sleep` : `${waterText(card.ml)} of water`;
+    return h('div', { class: 'card draft stack' }, h('div', {}, h('b', {}, title), h('div', { class: 'small muted' }, `${card.type === 'sleep' ? 'Sleep' : 'Water'}${when}`)), action);
+  }
   if (card.type === 'exercise') {
     return h('div', { class: 'card draft stack' },
       h('div', { class: 'flex between' }, h('div', {}, h('b', {}, card.name), h('div', { class: 'small muted' }, `Exercise${when}`)), h('b', { class: 'num' }, `−${fmt(card.kcal)} kcal`)),

@@ -141,6 +141,25 @@ test('voice: the recording is forwarded to Whisper and the text comes back', asy
   assert.equal(sent.init.body.get('file').name, 'note.m4a');
 });
 
+test('recovery ideas follow the training, and the health report sorts help from harm', async () => {
+  const { recoveryTips, healthReport } = await import('../public/js/shared/health.js');
+  const run = { kind: 'exercise', date: '2026-01-09', ts: 1, exercise: 'run', intensity: 'hard', distanceKm: 10, kcal: 650 };
+  const soda = { kind: 'meal', date: '2026-01-09', ts: 2, items: [{ name: 'Soda', grams: 2500, per100: { kcal: 42, sugar: 10.6 } }] };
+  const sleep = { kind: 'sleep', date: '2026-01-09', hours: 5 };
+  const settings = n.DEFAULT_SETTINGS;
+  assert.deepEqual(recoveryTips(n.daySummary([], '2026-01-09'), settings), []);
+  const titles = recoveryTips(n.daySummary([run], '2026-01-09'), settings).map((t) => t.title).join('|');
+  assert.match(titles, /carbs/i);
+  assert.match(titles, /cherry/i);
+  assert.doesNotMatch(titles, /creatine|caffeine|casein|Cottage/i);
+  const report = healthReport([run, soda, sleep], settings, '2026-01-10');
+  const hurting = report.hurting.map((f) => f.key);
+  assert.ok(hurting.includes('sleep') && hurting.includes('sugar'));
+  assert.ok(report.score > 0 && report.score < 80);
+  assert.equal(report.topSugar.name, 'Soda');
+  assert.equal(healthReport([], settings, '2026-01-10').score, null);
+});
+
 test('reminders skip meals already logged', () => {
   const now = new Date('2026-01-01T17:00:00Z');
   const settings = { ...n.DEFAULT_SETTINGS };

@@ -54,6 +54,6 @@ export function render(view, redraw) {
         h('div', {}, h('div', { class: 'small muted' }, 'Body weight'), h('b', { class: 'num' }, `${toUnit(weights.at(-1).kg)} ${s.units === 'imperial' ? 'lb' : 'kg'}`)),
         weights.length > 1 && h('div', { class: 'small muted num' }, `${weights.at(-1).kg >= weights[0].kg ? '+' : '−'}${Math.abs(toUnit(weights.at(-1).kg) - toUnit(weights[0].kg)).toFixed(1)} since ${niceDay(weights[0].date, { month: 'short', day: 'numeric' })}`))),
     h('h2', {}, niceDay(store.state.date, { weekday: 'long', month: 'long', day: 'numeric' })),
-    ...dayDetail(store.state.date).flat().filter(Boolean),
+    ...dayDetail(store.state.date).flat(2).filter(Boolean),
   );
 }
