@@ -1,7 +1,7 @@
 // A small single-line chart over time. Tap or drag to read a point.
 import { h } from './ui.js';
 
-const W = 340, H = 170, LEFT = 34, RIGHT = 10, TOP = 10, BOTTOM = 22;
+const W = 340, H = 170, LEFT = 42, RIGHT = 10, TOP = 10, BOTTOM = 22;
 const svg = (tag, attrs, ...children) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
