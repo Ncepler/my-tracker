@@ -43,12 +43,24 @@ function recognize(onText, setMode) {
   if (!Recognition) throw new Error(KEYBOARD);
   const rec = new Recognition();
   rec.continuous = true;
+  rec.interimResults = true;
   rec.lang = 'en-US';
+  let unsaved = '';
   rec.onresult = (e) => {
-    for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) onText(e.results[i][0].transcript.trim());
+    unsaved = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const said = e.results[i][0].transcript.trim();
+      if (e.results[i].isFinal) onText(said);
+      else unsaved = `${unsaved} ${said}`.trim();
+    }
   };
-  rec.onerror = (e) => e.error !== 'aborted' && e.error !== 'no-speech' && toast(KEYBOARD, { ms: 6000 });
-  rec.onend = () => { active = null; setMode('idle'); };
+  rec.onerror = (e) => e.error !== 'aborted' && e.error !== 'no-speech' && toast(`Voice stopped (${e.error}). Tap the mic again, or use the mic on your keyboard.`, { ms: 6000 });
+  rec.onend = () => {
+    if (unsaved) onText(unsaved);
+    unsaved = '';
+    active = null;
+    setMode('idle');
+  };
   rec.start();
   active = { stop: () => rec.stop() };
 }

@@ -62,13 +62,20 @@ export const DEFAULT_SETTINGS = {
   kind: 'settings',
   updatedAt: 0,
   profile: { sex: 'male', age: 17, heightCm: 175, weightKg: 68, activity: 1.55, goal: 'maintain' },
-  targets: { kcal: 2400, protein: 110, carbs: 320, sugar: 60, fat: 75 },
+  targets: { kcal: 2000, protein: 110, carbs: 250, sugar: 50, fat: 65 },
   units: 'imperial', // body measurements
   foodUnit: 'g', // kitchen scale
   addBurned: false,
   timezone: 'America/New_York',
   ntfy: { topic: '', enabled: false, lunch: true, dinner: true, summary: true, onLog: false },
 };
+
+/** Saved settings over the defaults. Settings saved before the 2000 calorie target move to it once. */
+export function mergeSettings(saved) {
+  const out = { ...DEFAULT_SETTINGS, ...saved, v: 2 };
+  if (!saved?.v && saved?.targets?.kcal === 2400) out.targets = { ...DEFAULT_SETTINGS.targets };
+  return out;
+}
 
 export function dayKey(date = new Date(), timeZone) {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);

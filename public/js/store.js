@@ -1,6 +1,6 @@
 // The phone keeps its own copy of everything, then syncs with the server.
-import { DEFAULT_SETTINGS, dayKey, daySummary } from './shared/nutrition.js';
-import { getJson, sendJson } from './api.js';
+import { mergeSettings, dayKey, daySummary } from './shared/nutrition.js';
+import { getJson, sendJson, creds } from './api.js';
 
 const load = (key, fallback) => {
   try {
@@ -25,7 +25,9 @@ function persist() {
 export const uid = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 export const all = () => [...records.values()];
 export const get = (id) => records.get(id);
-export const settings = () => ({ ...DEFAULT_SETTINGS, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...records.get('settings') });
+export const settings = () => mergeSettings({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...records.get('settings') });
+export const fasting = (date) => records.get(`fast-${date}`)?.deleted === false;
+export const setFasting = (date, on) => save({ id: `fast-${date}`, kind: 'fast', date, ts: Date.now(), deleted: !on });
 export const day = (date) => daySummary(all(), date);
 export const pending = () => [...dirty].map((id) => records.get(id)).filter(Boolean);
 
@@ -113,7 +115,10 @@ export async function sync() {
 }
 
 export async function loadConfig() {
-  state.config = await getJson('/api/config');
+  const { token, ...config } = await getJson('/api/config');
+  // Signed in by cookie after the phone forgot: put the token back.
+  if (token && !creds.passcode) creds.passcode = token;
+  state.config = config;
   localStorage.setItem('morsel.config', JSON.stringify(state.config));
   return state.config;
 }
@@ -163,4 +168,11 @@ export async function preparePhoto(file) {
   await putPhoto(id, { full: draw(1280, 0.8), thumb: draw(360, 0.7) });
   bitmap.close();
   return id;
+}
+
+/** Photos are only needed until the chat is done with them. Everything else is thrown away. */
+export async function prunePhotos(keep) {
+  const wanted = new Set(keep);
+  const keys = await tx('readonly', (s) => s.getAllKeys()).catch(() => []);
+  for (const key of keys) if (!wanted.has(key)) await tx('readwrite', (s) => s.delete(key)).catch(() => {});
 }

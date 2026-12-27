@@ -52,7 +52,7 @@ export function healthReport(records, settings, today) {
   if (!live.some((r) => dates.includes(r.date) && r.kind !== 'settings')) dates = [today];
   const days = dates.map((date) => ({ date, ...daySummary(live, date) }));
   // A day with one snack logged says nothing about how much was really eaten.
-  const fed = days.filter((d) => d.meals.length >= 2 || d.total.kcal >= 1000);
+  const fed = days.filter((d) => d.meals.length >= 2 || d.total.kcal >= 1000 || live.some((r) => r.id === `fast-${d.date}`));
   const factors = [];
   const add = (key, label, score, detail, weight) => factors.push({ key, label, score: clamp(score), detail, weight });
 

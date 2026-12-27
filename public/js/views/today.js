@@ -1,13 +1,14 @@
 import { h, icon, fmt, niceDay, parseDay } from '../ui.js';
 import * as store from '../store.js';
 import { mealTotals, dayKey, servingReport } from '../shared/nutrition.js';
-import { editMeal } from '../editor.js';
+import { editMeal, MEALS } from '../editor.js';
 import { openAddMenu, openExercise } from '../add.js';
 import { recoveryTips } from '../shared/health.js';
 import { tipCards } from './health.js';
-import { openSleep, openWater, waterText } from '../habits.js';
+import { openSleep, openWater, openPushups, waterText } from '../habits.js';
 import { sleepButton } from '../sleeptimer.js';
-import { pushupCard, progress } from './progress.js';
+import { todoSection, openFeel, openBreakdown } from './extras.js';
+import { PUSHUP_GOAL, totalReps } from '../shared/pushups.js';
 import { iconFor, iconSvg } from '../shared/foodicons.js';
 
 function ring(ratio) {
@@ -40,7 +41,14 @@ function servingCard(f) {
     h('div', { class: 'small', style: 'font-weight:600' }, `${verdict} · ${f.why}`));
 }
 
-export function dayDetail(date, extra = null) {
+export function mealRow(m) {
+  const n = mealTotals(m);
+  return h('button', { class: 'row tappable', onclick: () => editMeal(m.id) }, thumb(m),
+    h('div', { class: 'grow' }, h('div', { class: 'title' }, m.name), h('div', { class: 'small muted num' }, `P ${fmt(n.protein)} · C ${fmt(n.carbs)} · S ${fmt(n.sugar)}`)),
+    h('b', { class: 'num' }, fmt(n.kcal)));
+}
+
+function dayDetail(date) {
   const s = store.settings();
   const d = store.day(date);
   const t = s.targets;
@@ -48,40 +56,49 @@ export function dayDetail(date, extra = null) {
   const tips = recoveryTips(d, s);
   const saved = (kind) => { const r = store.get(`${kind}-${date}`); return r && !r.deleted ? r : null; };
   const sleep = saved('sleep'), water = saved('water');
+  const done = totalReps(store.get(`pushups-${date}`));
   const habit = (label, value, open) => h('button', { class: 'card tappable habit', onclick: () => { store.state.date = date; open(); } }, h('div', { class: 'small muted' }, label), h('b', { class: 'num' }, value));
   const budget = t.kcal + (s.addBurned ? d.burned : 0);
   const left = budget - d.total.kcal;
-  const macro = (label, key, color) => h('div', { class: 'card macro' },
-    h('div', { class: 'small', style: `color:${color};font-weight:700` }, label),
-    h('div', { class: 'num' }, h('b', {}, fmt(d.total[key])), h('span', { class: 'muted small' }, ` / ${t[key]} g`)),
+  const fasting = store.fasting(date);
+  // A past day with nothing on it was forgotten. It isn't a day of eating nothing.
+  const missed = !d.meals.length && !fasting && date < dayKey();
+  const macro = (label, key, color) => h('button', { class: 'card macro tappable', onclick: () => openBreakdown(date, key) },
+    h('div', { class: 'small flex between', style: `color:${color};font-weight:700` }, label, icon('right')),
+    h('div', { class: 'num' }, h('b', {}, missed ? '–' : fmt(d.total[key])), h('span', { class: 'muted small' }, ` / ${t[key]} g`)),
     bar(d.total[key] / t[key], color));
+  const hero = missed || fasting
+    ? h('div', {}, h('div', { class: 'big' }, fasting ? 'Fasting' : 'Not logged'), h('div', { class: 'small muted' }, fasting ? 'Counted as not eating.' : 'Left out of your averages.'))
+    : h('div', {},
+      h('div', { class: 'big num' }, fmt(Math.abs(left))),
+      h('div', { style: 'font-weight:600;margin-top:4px' }, left >= 0 ? 'calories left' : 'calories over'),
+      h('div', { class: 'small muted num' }, `${fmt(d.total.kcal)} eaten of ${fmt(budget)}${d.burned ? ` · ${fmt(d.burned)} burned` : ''}`));
 
   return [
-    h('div', { class: 'card hero' },
-      h('div', {},
-        h('div', { class: 'big num' }, fmt(Math.abs(left))),
-        h('div', { style: 'font-weight:600;margin-top:4px' }, left >= 0 ? 'calories left' : 'calories over'),
-        h('div', { class: 'small muted num' }, `${fmt(d.total.kcal)} eaten of ${fmt(budget)}${d.burned ? ` · ${fmt(d.burned)} burned` : ''}`)),
-      ring(d.total.kcal / budget)),
+    h('button', { class: 'card hero tappable', onclick: () => openBreakdown(date, 'kcal') }, hero, ring(missed ? 0 : d.total.kcal / budget)),
     h('div', { class: 'macros' }, macro('Protein', 'protein', 'var(--protein)'), macro('Carbs', 'carbs', 'var(--carbs)'), macro('Sugar', 'sugar', 'var(--sugar)'), macro('Fat', 'fat', 'var(--fat)')),
-    h('div', { class: 'two', style: 'margin-top:8px' }, habit('Sleep', sleep ? `${sleep.hours} h` : 'Add', openSleep), habit('Water', water ? waterText(water.ml) : 'Add', openWater)),
+    h('div', { class: 'three', style: 'margin-top:8px' },
+      habit('Sleep', sleep ? `${sleep.hours} h` : 'Add', openSleep),
+      habit('Water', water ? waterText(water.ml) : 'Add', openWater),
+      habit('Pushups', done >= PUSHUP_GOAL ? `${done} ✓` : done ? `${PUSHUP_GOAL - done} left` : 'Add', () => openPushups(date))),
     date === dayKey() && sleepButton(),
-    extra,
+    date === dayKey() && h('button', { class: 'btn block', style: 'margin-top:8px', onclick: openFeel }, 'How I’m feeling'),
+    todoSection(date),
     h('h2', {}, 'Food'),
     h('div', { class: 'stack' }, d.meals.length
-      ? d.meals.map((m) => {
-        const n = mealTotals(m);
-        return h('button', { class: 'row tappable', onclick: () => editMeal(m.id) }, thumb(m),
-          h('div', { class: 'grow' }, h('div', { class: 'title' }, m.name), h('div', { class: 'small muted num' }, `${m.mealType[0].toUpperCase()}${m.mealType.slice(1)} · P ${fmt(n.protein)} · C ${fmt(n.carbs)} · S ${fmt(n.sugar)}`)),
-          h('b', { class: 'num' }, fmt(n.kcal)));
-      })
-      : h('div', { class: 'card empty' }, date === dayKey() ? 'Nothing logged yet today.' : 'Nothing logged this day.', h('br'), h('button', { class: 'btn small-btn', onclick: openAddMenu }, 'Add food'))),
+      ? MEALS.map(([type, label]) => {
+        const group = d.meals.filter((m) => m.mealType === type);
+        return group.length > 0 && [h('div', { class: 'meal-head small' }, h('b', {}, label), h('span', { class: 'muted num' }, `${fmt(group.reduce((n, m) => n + mealTotals(m).kcal, 0))} kcal`)), group.map(mealRow)];
+      }).filter(Boolean)
+      : h('div', { class: 'card empty' }, fasting ? 'Fasting this day.' : date === dayKey() ? 'Nothing logged yet today.' : 'Nothing logged this day.', h('br'), h('button', { class: 'btn small-btn', onclick: openAddMenu }, 'Add food'))),
     servings.length > 0 && [h('h2', {}, 'Servings'), h('div', { class: 'stack' }, servings.map(servingCard))],
-    d.exercise.length > 0 && [h('h2', {}, 'Exercise'), h('div', { class: 'stack' }, d.exercise.map((e) => h('button', { class: 'row tappable', onclick: () => openExercise(e) },
-      h('div', { class: 'thumb' }, icon('run')), h('div', { class: 'grow' }, h('div', { class: 'title' }, e.name)), h('b', { class: 'num' }, `−${fmt(e.kcal)}`))))],
+    d.exercise.length > 0 && [h('h2', {}, 'Exercise'), h('div', { class: 'stack' }, d.exercise.map(exerciseRow))],
     tips.length > 0 && [h('h2', {}, 'Recovery food'), tipCards(tips.slice(0, 3)), tips.length > 3 && date === dayKey() && h('button', { class: 'btn block', style: 'margin-top:8px', onclick: () => (location.hash = '#health') }, 'More ideas')],
   ];
 }
+
+export const exerciseRow = (e) => h('button', { class: 'row tappable', onclick: () => openExercise(e) },
+  h('div', { class: 'thumb' }, icon('run')), h('div', { class: 'grow' }, h('div', { class: 'title' }, e.name)), h('b', { class: 'num' }, `−${fmt(e.kcal)}`));
 
 export function render(view, redraw) {
   const today = dayKey();
@@ -112,7 +129,6 @@ export function render(view, redraw) {
       niceDay(k, { weekday: 'narrow' }), h('b', {}, String(parseDay(k).getDate())), h('i', { class: store.day(k).meals.length ? 'on' : '' })))),
     store.state.syncError && store.pending().length > 0 && h('div', { class: 'card small', role: 'alert', style: 'color:var(--danger);font-weight:600' },
       `${store.pending().length} change${store.pending().length > 1 ? 's are' : ' is'} saved on this phone but not backed up yet. ${store.state.syncError}`),
-    ...dayDetail(date, pushupCard(date)).flat(2).filter(Boolean),
-    ...progress(),
+    ...dayDetail(date).flat(3).filter(Boolean),
   ].filter(Boolean));
 }

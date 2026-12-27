@@ -241,3 +241,20 @@ test('reminders skip meals already logged', () => {
   assert.equal(reminder('lunch', [], settings, now).title, 'Lunch');
   assert.equal(reminder('lunch', [{ kind: 'meal', date: '2026-01-01', mealType: 'lunch', ts: 1, items: [] }], settings, now), null);
 });
+
+test('the to-do connector adds once, ticks and removes, and settings move to 2000', async () => {
+  const { callTool } = await import('../lib/todos.js');
+  const now = new Date('2026-03-02T15:00:00Z');
+  const first = JSON.parse(await callTool('add_todos', { items: ['Homework', 'homework', ' Gym '] }, now));
+  assert.deepEqual(first.todos.map((t) => t.text), ['Homework', 'Gym']);
+  assert.equal(first.date, '2026-03-02');
+  const id = first.todos[0].id;
+  assert.equal(JSON.parse(await callTool('set_todo_done', { id, done: true }, now)).todos[0].done, true);
+  assert.equal(JSON.parse(await callTool('remove_todo', { id }, now)).todos.length, 1);
+  await assert.rejects(callTool('remove_todo', { id: 'm_1' }, now));
+  assert.equal(n.mergeSettings({ targets: { kcal: 2400 } }).targets.kcal, 2000);
+  assert.equal(n.mergeSettings({ v: 2, targets: { kcal: 2400 } }).targets.kcal, 2400);
+  const { iconFor } = await import('../public/js/shared/foodicons.js');
+  assert.equal(iconFor({ name: 'Caramelized onion chicken with Gruyere cheese', icon: 'cheese' }), 'chicken');
+  assert.equal(iconFor({ name: 'Cheeseburger and fries' }), 'burger');
+});

@@ -1,6 +1,6 @@
 {
-  "name": "Morsel",
-  "short_name": "Morsel",
+  "name": "Tracker",
+  "short_name": "Tracker",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

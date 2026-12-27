@@ -1,8 +1,9 @@
 // Meal builder: one card per item, any number of photos on each, swipe between cards.
-import { h, icon, toast } from './ui.js';
+import { h, icon, toast, segmented } from './ui.js';
 import * as store from './store.js';
 import { sendMeal } from './views/chat.js';
 import { micButton, join, stopVoice } from './voice.js';
+import { MEALS, pickedMeal, chooseMeal } from './editor.js';
 
 const PER_ITEM = 8;
 const PER_MEAL = 20;
@@ -12,6 +13,7 @@ const used = (item) => item.photos.length || item.name.trim();
 let items = [blank()];
 let index = 0;
 let root = null;
+let back = null; // where Close returns to
 try {
   const saved = JSON.parse(localStorage.getItem('morsel.mealDraft'));
   if (saved?.length) items = saved;
@@ -57,19 +59,19 @@ function noteField(item) {
   return h('div', { class: 'flex', style: 'align-items:flex-start' }, h('div', { class: 'grow' }, note), mic);
 }
 
-/** The page for one item. X in the top left returns to the cards. */
+/** The page for one item. The check at the bottom returns to the meal. */
 function itemPage(item) {
   return h('div', { class: 'builder-page' },
     h('div', { class: 'builder-head' },
-      h('button', { class: 'icon-btn filled', 'aria-label': 'Done with this item', onclick: () => { stopVoice(); open = false; draw(); } }, icon('close')),
-      h('h3', {}, `Item ${index + 1}`), h('span', { style: 'width:44px' })),
+      h('span', { style: 'width:44px' }), h('h3', {}, `Food ${index + 1}`), h('span', { style: 'width:44px' })),
     h('div', { class: 'builder-scroll stack' },
       h('div', { class: 'small muted' }, 'Add the food from a few angles. Ingredient lists, nutrition labels and scale readouts count too.'),
       h('div', { class: 'photo-grid' }, item.photos.map((id, n) => h('div', { class: 'ph' }, photo(id),
         h('button', { 'aria-label': `Remove photo ${n + 1}`, onclick: () => { item.photos.splice(n, 1); keep(); draw(); } }, '×')))),
       h('div', { class: 'two' }, picker(item, 'Take photo', 'camera', true, 'primary'), picker(item, 'Upload', 'image', false)),
       noteField(item),
-      h('input', { type: 'text', inputmode: 'text', placeholder: 'Scale weight, like 170 g (optional)', value: item.weight, 'aria-label': 'Scale weight', autocapitalize: 'none', oninput: (e) => { item.weight = e.target.value; keep(); } })));
+      h('input', { type: 'text', inputmode: 'text', placeholder: 'Scale weight, like 170 g (optional)', value: item.weight, 'aria-label': 'Scale weight', autocapitalize: 'none', oninput: (e) => { item.weight = e.target.value; keep(); } })),
+    h('div', { class: 'builder-foot' }, h('button', { class: 'btn primary block', onclick: () => { stopVoice(); open = false; draw(); } }, icon('check'), 'Done with this food')));
 }
 
 function go(by, card) {
@@ -93,12 +95,12 @@ function go(by, card) {
 function deck(from) {
   const item = items[index];
   const card = h('div', { class: `item-card${from ? (from > 0 ? ' from-left' : ' from-right') : ''}`, role: 'button', tabindex: '0', 'aria-label': `Open item ${index + 1}` },
-    h('div', { class: 'small muted', style: 'font-weight:700' }, `Item ${index + 1} of ${items.length}`),
-    h('b', { class: 'clamp', style: 'font-size:22px' }, item.name || (item.photos.length ? `${item.photos.length} photo${item.photos.length > 1 ? 's' : ''}` : 'New item')),
+    h('div', { class: 'small muted', style: 'font-weight:700' }, `Food ${index + 1} of ${items.length}`),
+    h('b', { class: 'clamp', style: 'font-size:22px' }, item.name || (item.photos.length ? `${item.photos.length} photo${item.photos.length > 1 ? 's' : ''}` : 'Nothing added yet')),
     item.photos.length
       ? h('div', { class: `mosaic n${Math.min(item.photos.length, 4)}` }, item.photos.slice(0, 4).map((id) => photo(id)))
       : h('div', { class: 'card-empty muted' }, icon('camera'), 'Tap to add photos'),
-    h('div', { class: 'small muted' }, item.weight ? `Scale: ${item.weight}` : 'Tap to open · swipe right for the next item'));
+    h('div', { class: 'small muted' }, item.weight ? `Scale: ${item.weight}` : 'Tap to edit'));
 
   let drag = null, moved = false;
   card.addEventListener('pointerdown', (e) => {
@@ -133,7 +135,7 @@ function deck(from) {
   const filled = items.filter(used).length;
   return h('div', { class: 'builder-page' },
     h('div', { class: 'builder-head' },
-      h('button', { class: 'btn small-btn', onclick: closeBuilder }, 'Close'),
+      h('button', { class: 'btn small-btn', onclick: () => { const to = back; closeBuilder(); to?.(); } }, 'Close'),
       h('h3', {}, 'Your meal'),
       h('button', { class: 'btn small-btn', disabled: !filled && items.length === 1, onclick: () => {
         const before = items;
@@ -143,18 +145,20 @@ function deck(from) {
       } }, 'Reset')),
     h('div', { class: 'deck' }, card),
     h('div', { class: 'builder-foot stack' },
-      h('div', { class: 'flex between' },
+      items.length > 1 && h('div', { class: 'flex between' },
         h('button', { class: 'icon-btn filled', 'aria-label': 'Previous item', disabled: index === 0, onclick: () => go(-1, card) }, icon('left')),
         h('div', { class: 'dots' }, items.map((_, n) => h('i', { class: n === index ? 'on' : '' }))),
-        h('button', { class: 'icon-btn filled', 'aria-label': 'Next item', disabled: index === items.length - 1 && !used(item), onclick: () => go(1, card) }, icon('right'))),
-      items.length > 1 && h('button', { class: 'btn small-btn danger block', onclick: () => { items.splice(index, 1); index = Math.min(index, items.length - 1); keep(); draw(); } }, 'Remove this item'),
+        h('button', { class: 'icon-btn filled', 'aria-label': 'Next item', disabled: index === items.length - 1, onclick: () => go(1, card) }, icon('right'))),
+      h('button', { class: 'btn block', disabled: !used(items.at(-1)), onclick: () => { items.push(blank()); index = items.length - 1; open = true; keep(); draw(); } }, icon('plus'), 'Add another food'),
+      segmented(MEALS, pickedMeal(), chooseMeal, 'Meal'),
+      items.length > 1 && h('button', { class: 'btn small-btn danger block', onclick: () => { items.splice(index, 1); index = Math.min(index, items.length - 1); keep(); draw(); } }, 'Remove this food'),
       h('button', { class: 'btn primary block', disabled: !filled, onclick: () => {
         if (sendMeal(items.filter(used))) {
           reset();
           closeBuilder();
           location.hash = '#chat';
         }
-      } }, filled > 1 ? `Analyze ${filled} items` : 'Analyze meal')));
+      } }, filled > 1 ? `Analyze ${filled} foods` : 'Analyze meal')));
 }
 
 function draw(from) {
@@ -175,17 +179,20 @@ export function closeBuilder() {
   if (root) stopVoice();
   root?.remove();
   root = null;
+  document.documentElement.classList.remove('locked-scroll');
   document.getElementById('view').inert = false;
   document.getElementById('tabs').inert = false;
 }
 
 /** Opens the builder. Photos passed in go straight onto an item. */
-export async function openBuilder(files = []) {
+export async function openBuilder(files = [], { from } = {}) {
+  back = from || null;
   index = Math.min(index, items.length - 1);
   open = false;
   if (!root) {
     root = h('div', { class: 'builder', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Meal builder' });
     document.body.append(root);
+    document.documentElement.classList.add('locked-scroll');
     document.getElementById('view').inert = true;
     document.getElementById('tabs').inert = true;
   }

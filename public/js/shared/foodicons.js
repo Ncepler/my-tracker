@@ -84,8 +84,8 @@ const WORDS = [
   ['oats', /oat|porridge|granola|acai/], ['cereal', /cereal|cheerios|flakes/], ['toast', /toast/], ['bagel', /bagel/], ['pretzel', /pretzel/], ['popcorn', /popcorn/],
   ['donut', /donut|doughnut/], ['cookie', /cookie|biscuit|oreo/], ['cake', /cake|brownie|muffin|pie\b|pastry/], ['chocolate', /chocolate(?! milk)/], ['candy', /candy|gumm|sweets/],
   ['smoothie', /smoothie|milkshake|shake/], ['coffee', /coffee|latte|cappuccino|espresso|mocha/], ['tea', /\btea\b|matcha/], ['juice', /juice|lemonade/], ['soda', /soda|cola|coke|sprite|pepsi|gatorade|energy drink/], ['beer', /beer/], ['water', /\bwater\b(?!melon)/],
-  ['yogurt', /yog(h)?urt|skyr|pudding/], ['milk', /milk/], ['cheese', /cheese/], ['egg', /egg|omelet|frittata/], ['bacon', /bacon|ham\b/],
-  ['chicken', /chicken|turkey|wing|drumstick|nugget/], ['steak', /steak|beef|pork|lamb|meat|ribs/], ['shrimp', /shrimp|prawn|lobster|crab/], ['fish', /fish|salmon|tuna|cod\b|tilapia/],
+  ['chicken', /chicken|turkey|\bwings?\b|drumstick|nugget/], ['steak', /steak|beef|pork|lamb|meat|\bribs\b/], ['shrimp', /shrimp|prawn|lobster|crab/], ['fish', /fish|salmon|tuna|cod\b|tilapia/],
+  ['yogurt', /yog(h)?urt|skyr|pudding/], ['egg', /\beggs?\b|omelet|frittata/], ['bacon', /bacon|\bham\b/], ['milk', /milk/], ['cheese', /cheese/],
   ['watermelon', /watermelon|melon/], ['banana', /banana/], ['apple', /apple/], ['berries', /berr|cherr/], ['orange', /orange|tangerine|clementine|peach|mango/], ['grapes', /grape/],
   ['avocado', /avocado|guac/], ['broccoli', /broccoli|vegetable|veggie|greens|spinach/], ['carrot', /carrot/], ['corn', /\bcorn/], ['potato', /potato/], ['nuts', /nut|almond|cashew|pistachio|trail mix/],
   ['bread', /bread|roll|bun|croissant|naan|pita|tortilla|cracker/],
@@ -94,13 +94,20 @@ const WORDS = [
 export const FOOD_ICON_NAMES = Object.keys(FOOD_ICONS);
 const HOT = new Set(['soup', 'coffee']);
 
-/** The meal's own icon if it has one, else a guess from its name, then its biggest ingredient. */
+const PROTEINS = new Set(['chicken', 'steak', 'shrimp', 'fish']);
+const TOPPINGS = new Set(['cheese', 'milk', 'egg', 'bacon', 'meal']);
+const match = (text) => WORDS.find(([, words]) => words.test(text))?.[0];
+
+/** The picture for a meal: the main food, not what's on top of it. */
 export function iconFor(meal) {
-  if (FOOD_ICONS[meal.icon]) return meal.icon;
-  const biggest = [...(meal.items || [])].sort((a, b) => b.grams - a.grams).map((i) => i.name);
-  for (const text of [meal.name, ...biggest]) {
-    const hit = WORDS.find(([, words]) => words.test(String(text || '').toLowerCase()));
-    if (hit) return hit[0];
+  const name = String(meal.name || '').toLowerCase();
+  // "Chicken with Gruyère" is chicken: what comes before "with" is the dish.
+  const fromName = match(name.split(/\bwith\b|\btopped\b|,|\+|&/)[0]) || match(name);
+  if (FOOD_ICONS[meal.icon] && !(TOPPINGS.has(meal.icon) && PROTEINS.has(fromName))) return meal.icon;
+  if (fromName) return fromName;
+  for (const item of [...(meal.items || [])].sort((a, b) => b.grams - a.grams)) {
+    const hit = match(String(item.name || '').toLowerCase());
+    if (hit) return hit;
   }
   return 'meal';
 }

@@ -37,6 +37,7 @@ const ICONS = {
   weight: 'M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM7.5 9h9l2.5 11H5z',
   mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM5 11a7 7 0 0 0 14 0M12 18v3',
   stop: 'M7 7h10v10H7z',
+  check: 'M4 12.5l5 5L20 6.5',
   trash: 'M5 7h14M10 4h4M7 7l1 13h8l1-13',
 };
 
@@ -65,14 +66,20 @@ export function toast(message, { action, onAction, ms = 3500 } = {}) {
 let current;
 
 /** Bottom sheet. Drag the header down (or flick it) to dismiss. */
+// Set by a menu, so the sheet it opens can go back to it.
+let nextBack = null;
+export const backTo = (fn) => (nextBack = fn);
+
 export function openSheet(title, body, { onClose } = {}) {
   current?.close(true);
+  const back = nextBack;
+  nextBack = null;
   const returnFocus = document.activeElement;
   const bodyEl = h('div', { class: 'sheet-body' }, body);
   const head = h('div', { class: 'sheet-head' }, h('div', { class: 'grab' }),
-    h('div', { class: 'flex between' }, h('h3', {}, title), h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => close() }, icon('close'))));
+    h('div', { class: 'flex between' }, back && h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => dismiss() }, icon('left')), h('h3', { class: 'grow' }, title), h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: () => dismiss() }, icon('close'))));
   const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' }, head, bodyEl);
-  const scrim = h('div', { class: 'scrim', onclick: () => close() });
+  const scrim = h('div', { class: 'scrim', onclick: () => dismiss() });
   const behind = [document.getElementById('view'), document.getElementById('tabs')];
 
   let closed = false;
@@ -95,7 +102,12 @@ export function openSheet(title, body, { onClose } = {}) {
     setTimeout(() => { sheet.remove(); scrim.remove(); }, 230);
     returnFocus?.focus?.({ preventScroll: true });
   }
-  const onKey = (e) => e.key === 'Escape' && close();
+  // Closed by the person (not by saving): go back to wherever this was opened from.
+  function dismiss() {
+    close();
+    back?.();
+  }
+  const onKey = (e) => e.key === 'Escape' && dismiss();
 
   let drag = null;
   head.addEventListener('pointerdown', (e) => {
@@ -115,7 +127,7 @@ export function openSheet(title, body, { onClose } = {}) {
     const { dy, t } = drag;
     drag = null;
     sheet.style.transition = '';
-    if (dy > sheet.offsetHeight * 0.35 || (dy > 20 && dy / (performance.now() - t) > 0.11)) close();
+    if (dy > sheet.offsetHeight * 0.35 || (dy > 20 && dy / (performance.now() - t) > 0.11)) dismiss();
     else sheet.style.transform = '';
   };
   head.addEventListener('pointerup', end);

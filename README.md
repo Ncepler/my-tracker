@@ -1,4 +1,4 @@
-# Morsel
+# My tracker
 
 A phone-first calorie and exercise tracker. Snap or upload a photo of your food, say what the camera can't see, check the amounts, tap **Log it**.
 
@@ -66,3 +66,7 @@ npm install
 npm test
 npm run dev
 ```
+
+## To-do list from Claude
+
+Settings → To-do list from Claude → Copy connector link, then add it in Claude as a custom connector (in Claude Code: `claude mcp add --transport http todo "<link>"`). The link reaches only the to-do list. Changing `APP_PASSCODE` makes a new link and kills the old one.

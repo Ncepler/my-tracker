@@ -53,7 +53,15 @@ function lock(message) {
   view.replaceChildren(keypad(message, start));
 }
 
+function open() {
+  locked = false;
+  tabs.hidden = false;
+  draw();
+}
+
 async function start() {
+  // A phone that has unlocked before shows its own data at once; the server is checked behind it.
+  if (creds.passcode) open();
   try {
     await store.loadConfig();
   } catch (err) {
@@ -62,11 +70,10 @@ async function start() {
     if (err.status === 503 || (err.status && !creds.passcode)) return lock(err.message);
     // Offline: carry on with what's on the phone.
   }
-  locked = false;
-  tabs.hidden = false;
-  draw();
+  open();
   await store.sync();
   runSleepLink();
+  store.prunePhotos(chat.photosInUse());
 }
 
 // After syncing, so the phone knows whether this tap is "good night" or "good morning".
@@ -90,7 +97,7 @@ window.addEventListener('morsel:sleep', () => !locked && route() === 'today' && 
 window.addEventListener('morsel:locked', () => !locked && lock('Enter your code again.'));
 // Redraw after data changes, except chat, which repaints itself and must not lose the keyboard.
 // A card being typed in (class "keep") updates itself, so it isn't rebuilt under the keyboard.
-store.onChange(() => { if (['today', 'calendar', 'health'].includes(route()) && !document.activeElement?.closest('.keep')) draw(); });
+store.onChange(() => { if (['today', 'calendar', 'health'].includes(route()) && !document.activeElement?.matches('.keep input, .keep textarea')) draw(); });
 
 let lastDay = dayKey();
 document.addEventListener('visibilitychange', () => {

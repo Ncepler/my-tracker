@@ -1,7 +1,10 @@
 import { h, icon, fmt, niceDay, segmented } from '../ui.js';
 import * as store from '../store.js';
 import { dayKey } from '../shared/nutrition.js';
-import { bar, dayDetail } from './today.js';
+import { bar, mealRow, exerciseRow } from './today.js';
+import { todosFor } from './extras.js';
+import { totalReps } from '../shared/pushups.js';
+import { waterText } from '../habits.js';
 
 const METRICS = { kcal: ['Calories', 'var(--accent)', ''], protein: ['Protein', 'var(--protein)', 'g'], carbs: ['Carbs', 'var(--carbs)', 'g'], sugar: ['Sugar', 'var(--sugar)', 'g'] };
 let metric = 'kcal';
@@ -17,15 +20,12 @@ export function render(view, redraw) {
   const [label, color, unit] = METRICS[metric];
   const days = Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
   const summaries = new Map(days.map((k) => [k, store.day(k)]));
-  const logged = [...summaries.values()].filter((d) => d.meals.length);
+  const logged = [...summaries].filter(([k, d]) => d.meals.length || store.fasting(k)).map(([, d]) => d);
   const average = (key) => (logged.length ? logged.reduce((n, d) => n + d.total[key], 0) / logged.length : 0);
   const shift = (by) => {
     month = dayKey(new Date(y, m - 1 + by, 1, 12)).slice(0, 7);
     redraw();
   };
-  const weights = store.all().filter((r) => r.kind === 'weight' && !r.deleted).sort((a, b) => a.ts - b.ts);
-  const toUnit = (kg) => (s.units === 'imperial' ? kg * 2.20462 : kg).toFixed(1);
-
   view.replaceChildren(
     h('div', { class: 'head' },
       h('h1', {}, new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })),
@@ -49,11 +49,29 @@ export function render(view, redraw) {
           }))),
       logged.length > 0 && h('div', { class: 'card' },
         h('div', { class: 'small muted', style: 'margin-bottom:8px' }, `Daily average over ${logged.length} logged day${logged.length > 1 ? 's' : ''}`),
-        h('div', { class: 'stats' }, ['kcal', 'protein', 'carbs', 'sugar'].map((k) => h('div', {}, h('b', { class: 'num' }, `${fmt(average(k))}${METRICS[k][2]}`), h('span', { style: `color:${k === 'kcal' ? 'var(--muted)' : METRICS[k][1]}` }, k === 'kcal' ? 'kcal' : k))))),
-      weights.length > 0 && h('div', { class: 'card flex between' },
-        h('div', {}, h('div', { class: 'small muted' }, 'Body weight'), h('b', { class: 'num' }, `${toUnit(weights.at(-1).kg)} ${s.units === 'imperial' ? 'lb' : 'kg'}`)),
-        weights.length > 1 && h('div', { class: 'small muted num' }, `${weights.at(-1).kg >= weights[0].kg ? '+' : '−'}${Math.abs(toUnit(weights.at(-1).kg) - toUnit(weights[0].kg)).toFixed(1)} since ${niceDay(weights[0].date, { month: 'short', day: 'numeric' })}`))),
-    h('h2', {}, niceDay(store.state.date, { weekday: 'long', month: 'long', day: 'numeric' })),
-    ...dayDetail(store.state.date).flat(2).filter(Boolean),
+        h('div', { class: 'stats' }, ['kcal', 'protein', 'carbs', 'sugar'].map((k) => h('div', {}, h('b', { class: 'num' }, `${fmt(average(k))}${METRICS[k][2]}`), h('span', { style: `color:${k === 'kcal' ? 'var(--muted)' : METRICS[k][1]}` }, k === 'kcal' ? 'kcal' : k)))))),
+    ...summary(store.state.date).flat(2).filter(Boolean),
   );
+}
+
+/** The picked day in brief. The whole of it is one tap away on Today. */
+function summary(date) {
+  const d = store.day(date);
+  const get = (kind) => { const r = store.get(`${kind}-${date}`); return r && !r.deleted ? r : null; };
+  const todos = todosFor(date), sleep = get('sleep'), water = get('water'), reps = totalReps(get('pushups'));
+  const facts = [
+    sleep && `${sleep.hours} h sleep`, water && `${waterText(water.ml)} water`, reps > 0 && `${reps} pushups`,
+    todos.length > 0 && `${todos.filter((t) => t.done).length} of ${todos.length} to-dos done`,
+  ].filter(Boolean);
+  return [
+    h('h2', {}, niceDay(date, { weekday: 'long', month: 'long', day: 'numeric' })),
+    h('div', { class: 'stack' },
+      d.meals.length > 0
+        ? h('div', { class: 'card' }, h('b', { class: 'num' }, `${fmt(d.total.kcal)} kcal`), h('div', { class: 'small muted num' }, `Protein ${fmt(d.total.protein)} g · Carbs ${fmt(d.total.carbs)} g · Sugar ${fmt(d.total.sugar)} g`))
+        : h('div', { class: 'card muted' }, store.fasting(date) ? 'Fasting.' : 'No food logged.'),
+      d.meals.map(mealRow),
+      d.exercise.map(exerciseRow),
+      facts.length > 0 && h('div', { class: 'card small' }, facts.join(' · ')),
+      h('button', { class: 'btn block', onclick: () => (location.hash = '#today') }, 'Open this day')),
+  ];
 }

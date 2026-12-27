@@ -6,7 +6,7 @@ const LENGTH = 6;
 
 export function keypad(message, onUnlock) {
   let code = '', busy = false;
-  const note = h('p', { class: 'muted', role: 'status' }, message || 'Enter your 6-digit code.');
+  const note = h('p', { class: 'muted', role: 'status' }, message || 'Your 6 digits.');
   const dots = h('div', { class: 'pin', 'aria-hidden': 'true' });
   const spoken = h('span', { class: 'sr', 'aria-live': 'polite' });
   const paint = () => {
@@ -61,5 +61,5 @@ export function keypad(message, onUnlock) {
   };
   document.addEventListener('keydown', onKey);
   paint();
-  return h('div', { class: 'lock' }, h('h1', {}, 'Morsel'), note, dots, spoken, pad);
+  return h('div', { class: 'lock' }, h('h1', {}, 'Enter code'), note, dots, spoken, pad);
 }

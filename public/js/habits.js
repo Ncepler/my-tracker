@@ -1,7 +1,8 @@
 // Sleep and water: one record per day each.
-import { h, openSheet, segmented, toast, niceDay } from './ui.js';
+import { h, icon, openSheet, segmented, toast, niceDay, parseDay } from './ui.js';
 import * as store from './store.js';
 import { dayKey } from './shared/nutrition.js';
+import { PUSHUP_GOAL, setsOf } from './shared/pushups.js';
 
 const OZ = 29.5735;
 export const waterText = (ml) => (store.settings().units === 'imperial' ? `${Math.round(ml / OZ)} oz` : `${Math.round(ml)} ml`);
@@ -36,7 +37,7 @@ export function openSleep() {
   hours.focus();
 }
 
-export function openWater() {
+export function openWater(otherDrink) {
   const date = store.state.date;
   const imperial = store.settings().units === 'imperial';
   const total = h('div', { class: 'big num' });
@@ -50,5 +51,37 @@ export function openWater() {
   openSheet(date === dayKey() ? 'Water today' : `Water, ${niceDay(date)}`, h('div', { class: 'stack' },
     total,
     h('div', { class: 'two' }, step(cup, imperial ? '+ 8 oz' : '+ 250 ml'), step(bottle, imperial ? '+ 16 oz' : '+ 500 ml')),
-    step(-cup, imperial ? 'Take off 8 oz' : 'Take off 250 ml')));
+    step(-cup, imperial ? 'Take off 8 oz' : 'Take off 250 ml'),
+    typeof otherDrink === 'function' && h('button', { type: 'button', class: 'btn block', onclick: otherDrink }, 'Something else: soda, milk, coffee…')));
+}
+
+/** Today's sets: add one, fix one, delete one. Saves as you type. */
+export function openPushups(date = store.state.date) {
+  const id = `pushups-${date}`;
+  const sets = [...setsOf(store.get(id))];
+  if (!sets.length) sets.push(0);
+  const title = h('div', { class: 'estimate num', role: 'status' });
+  const list = h('div', { class: 'stack' });
+  const summary = () => {
+    const done = sets.reduce((a, b) => a + b, 0);
+    title.textContent = done >= PUSHUP_GOAL ? `Done: ${done} pushups` : `${PUSHUP_GOAL - done} left of ${PUSHUP_GOAL}`;
+    title.classList.toggle('done', done >= PUSHUP_GOAL);
+  };
+  const save = () => {
+    store.save({ id, kind: 'pushups', date, ts: parseDay(date).getTime(), sets: sets.filter((n) => n > 0), deleted: false });
+    summary();
+  };
+  const draw = () => {
+    list.replaceChildren(...sets.map((reps, n) => h('div', { class: 'set-row' },
+      h('b', {}, `Set ${n + 1}`),
+      h('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '4', value: reps ? String(reps) : '', placeholder: 'reps', 'aria-label': `Set ${n + 1} reps`,
+        oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, ''); sets[n] = Math.min(1000, Number(e.target.value)); save(); } }),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Delete set ${n + 1}`, onclick: () => { sets.splice(n, 1); save(); draw(); } }, icon('trash')))));
+    summary();
+  };
+  draw();
+  const sheet = openSheet(date === dayKey() ? 'Pushups today' : `Pushups, ${niceDay(date)}`, h('div', { class: 'stack' },
+    title, list,
+    h('button', { type: 'button', class: 'btn block', onclick: () => { sets.push(0); draw(); list.lastElementChild.querySelector('input').focus(); } }, icon('plus'), 'Add set'),
+    h('button', { type: 'button', class: 'btn primary block', onclick: () => sheet.close() }, icon('check'), 'Done')));
 }

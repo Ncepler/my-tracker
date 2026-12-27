@@ -1,7 +1,7 @@
 // A small single-line chart over time. Tap or drag to read a point.
 import { h } from './ui.js';
 
-const W = 340, H = 170, LEFT = 42, RIGHT = 10, TOP = 10, BOTTOM = 22;
+const W = 340, H = 200, LEFT = 42, RIGHT = 14, TOP = 14, BOTTOM = 26;
 const svg = (tag, attrs, ...children) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
@@ -34,7 +34,7 @@ export function lineChart({ points, from, to, name, goal }) {
   const ticks = [[from, 'start'], [from + span / 2, 'middle'], [to, 'end']]
     .map(([x, anchor]) => svg('text', { x: px(x), y: H - 5, 'text-anchor': anchor }, tick(x)));
   const line = svg('polyline', { class: 'series', points: points.map((p) => `${px(p.x)},${py(p.y)}`).join(' ') });
-  const dots = points.length > 60 ? [points.at(-1)] : points;
+  const dots = points.length > 31 ? [points.at(-1)] : points;
   const cross = svg('line', { class: 'cross', y1: TOP, y2: H - BOTTOM });
   const focus = svg('circle', { class: 'focus', r: 6 });
   const readout = h('div', { class: 'small num', style: 'font-weight:700;min-height:20px', role: 'status' });

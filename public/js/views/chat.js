@@ -1,8 +1,9 @@
-import { h, icon, fmt, niceDay, toast } from '../ui.js';
+import { h, icon, fmt, niceDay, toast, segmented, openSheet } from '../ui.js';
 import * as store from '../store.js';
 import { chat } from '../api.js';
 import { dayKey } from '../shared/nutrition.js';
 import { itemList, MEALS } from '../editor.js';
+import { iconFor } from '../shared/foodicons.js';
 import { micButton, join } from '../voice.js';
 import { saveSleep, addWater, waterText } from '../habits.js';
 import { openBuilder, closeBuilder } from '../meal.js';
@@ -19,9 +20,38 @@ let status = '';
 let paint = () => {};
 
 const keep = () => localStorage.setItem('morsel.chat', JSON.stringify(turns.slice(-60)));
-export function clearChat() {
+/** Empties the conversation only. Returns a way to bring it back. */
+function clearChat() {
+  const before = turns;
   turns = [];
   keep();
+  return () => {
+    turns = before;
+    keep();
+  };
+}
+
+/** Clears, after asking if any draft hasn't been logged. */
+export function askClear(after = () => {}) {
+  if (busy) return toast('Still working on the last one.');
+  const clear = () => {
+    const undo = clearChat();
+    after();
+    toast('Chat cleared. Your logs are kept.', { action: 'Undo', onAction: () => { undo(); after(); }, ms: 8000 });
+  };
+  const waiting = turns.flatMap((t) => t.cards || []).filter((c) => c.state === 'draft');
+  if (!waiting.length) return clear();
+  const sheet = openSheet('Not logged yet', h('div', { class: 'stack' },
+    h('div', {}, `${waiting.length === 1 ? 'This is' : 'These are'} still waiting for “Log it”: ${waiting.map((c) => c.name || c.type).join(', ')}.`),
+    h('button', { class: 'btn primary block', onclick: () => sheet.close() }, 'Keep the chat'),
+    h('button', { class: 'btn danger block', onclick: () => { sheet.close(); clear(); } }, 'Clear anyway')));
+}
+
+/** Photos the chat or the meal builder could still need. */
+export function photosInUse() {
+  let draft = [];
+  try { draft = JSON.parse(localStorage.getItem('morsel.mealDraft')) || []; } catch { /* none */ }
+  return [...turns.filter((t) => t.photos?.length).slice(-2).flatMap((t) => t.photos), ...draft.flatMap((i) => i.photos || []), ...attached];
 }
 
 export async function attach(files) {
@@ -51,7 +81,7 @@ function logCard(card) {
     card.recordId = saved.id;
   } else {
     const old = card.recordId && store.get(card.recordId);
-    const saved = store.save({ id: card.recordId || store.uid('m'), kind: 'meal', date: card.date, ts: old?.ts || Date.now(), name: card.name, icon: card.icon, mealType: card.mealType, items: structuredClone(card.items), photoId: card.photoId || old?.photoId, via: 'chat' });
+    const saved = store.save({ id: card.recordId || store.uid('m'), kind: 'meal', date: card.date, ts: old?.ts || Date.now(), name: card.name, icon: iconFor(card), mealType: card.mealType, items: structuredClone(card.items), via: 'chat' });
     card.recordId = saved.id;
   }
   card.state = 'logged';
@@ -84,10 +114,14 @@ function draftView(card) {
     }
     keep();
   } });
-  const type = MEALS.find(([k]) => k === card.mealType)?.[1] || 'Meal';
+  const type = segmented(MEALS, card.mealType, (v) => {
+    card.mealType = v;
+    if (card.state === 'logged') logCard(card);
+    else keep();
+  }, 'Which meal');
   return h('div', { class: 'card draft stack' },
-    h('div', {}, h('b', {}, card.name), h('div', { class: 'small muted' }, `${type}${when} · check the amounts`)),
-    list, totals, action);
+    h('div', {}, h('b', {}, card.name), h('div', { class: 'small muted' }, `Tap a food to change it${when}`)),
+    list, totals, type, action);
 }
 
 /** What the server needs to know about the conversation so far. */
@@ -231,7 +265,7 @@ export function render(view) {
       if (turn.role === 'user') {
         if (turn.photos?.length) nodes.push(h('div', { class: 'shots' }, turn.photos.map((id) => {
           const img = h('img', { alt: 'Your food photo' });
-          store.getPhoto(id).then((p) => (img.src = p?.thumb || ''));
+          store.getPhoto(id).then((p) => (p ? (img.src = p.thumb) : img.remove()));
           return img;
         })));
         nodes.push(h('div', { class: 'bubble user' }, turn.text));
@@ -242,7 +276,7 @@ export function render(view) {
       if (turn.error) nodes.push(h('div', { class: 'bubble bot error' }, turn.error, i === turns.length - 1 && !turn.cards?.length && h('div', {}, h('button', { class: 'btn small-btn', style: 'margin-top:8px', onclick: retry }, 'Try again'))));
     });
     if (busy && status) nodes.push(h('div', { class: 'thinking', role: 'status' }, h('span', { class: 'spin' }), status));
-    if (!turns.length) nodes.push(h('div', { class: 'card empty' }, h('b', { style: 'color:var(--ink)' }, 'Send a photo of your plate.'), h('br'), 'Add anything the camera can\'t see, like "plus a spoonful of peanut butter". You can also say "ran 5K" or "lifted for 40 minutes".'));
+    if (!turns.length) nodes.push(h('div', { class: 'card empty' }, h('b', { style: 'color:var(--ink)' }, 'Send a photo of your plate.'), h('br'), 'Or tap the mic or type what you had. Add anything the camera can\'t see, like "plus a spoonful of peanut butter". "Ran 2 miles" works too.'));
     log.replaceChildren(...nodes);
   };
 
@@ -255,6 +289,6 @@ export function render(view) {
   };
   view.replaceChildren(h('div', { class: 'head' }, h('h1', {}, 'Chat'),
     h('div', { class: 'flex' }, h('button', { class: 'btn small-btn', onclick: () => openBuilder() }, 'Meal builder'),
-      turns.length > 0 && h('button', { class: 'btn small-btn', onclick: () => { if (!busy) { clearChat(); render(view); } } }, 'Clear'))), log, composer);
+      turns.length > 0 && h('button', { class: 'btn small-btn', onclick: () => askClear(() => location.hash === '#chat' && render(view)) }, 'Clear'))), log, composer);
   paint(true);
 }

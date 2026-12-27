@@ -27,4 +27,4 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.statusCode = 404;
     res.end(err.message);
   }
-}).listen(process.env.PORT || 3000, () => console.log(`Morsel on http://localhost:${process.env.PORT || 3000}`));
+}).listen(process.env.PORT || 3000, () => console.log(`Tracker on http://localhost:${process.env.PORT || 3000}`));

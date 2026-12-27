@@ -1,34 +1,47 @@
 // The + menu and everything it opens.
-import { h, icon, fmt, openSheet, closeSheet, segmented, toast, niceDay } from './ui.js';
+import { h, icon, fmt, openSheet, closeSheet, segmented, toast, niceDay, backTo } from './ui.js';
 import * as store from './store.js';
 import { getJson } from './api.js';
-import { addFood, editMeal, mealTypeNow } from './editor.js';
+import { addFood, editMeal, MEALS, chooseMeal, pickedMeal } from './editor.js';
 import { openScanner } from './scan.js';
 import { openCalculator } from './calc.js';
 import { openBuilder } from './meal.js';
-import { openSleep, openWater } from './habits.js';
+import { openSleep, openWater, openPushups } from './habits.js';
+import { openLifts } from './lifts.js';
 import { EXERCISE, estimateBurn, mealTotals, dayKey } from './shared/nutrition.js';
 
 export function openAddMenu() {
+  chooseMeal(null);
+  showMenu();
+}
+
+function showMenu() {
   const pick = (capture) => h('input', { type: 'file', accept: 'image/*', capture: capture && 'environment', multiple: !capture, class: 'sr', onchange: async (e) => {
     const files = [...e.target.files];
     if (!files.length) return;
     closeSheet();
-    await openBuilder(files);
+    await openBuilder(files, { from: showMenu });
   } });
+  const go = (fn) => () => { backTo(showMenu); fn(); };
   const tile = (name, label, onclick) => h('button', { class: 'press', onclick }, icon(name), label);
-  openSheet(store.state.date === dayKey() ? 'Add' : `Add to ${niceDay(store.state.date)}`, h('div', { class: 'menu' },
-    h('label', { class: 'btn primary', style: 'grid-column:1/-1;min-height:64px', onclick: () => (store.state.date = dayKey()) }, icon('camera'), 'Snap my food', pick(true)),
-    tile('food', 'Meal, item by item', () => { closeSheet(); openBuilder(); }),
-    tile('chat', 'Describe it', () => { closeSheet(); location.hash = '#chat'; setTimeout(() => document.querySelector('.composer textarea')?.focus(), 50); }),
-    tile('barcode', 'Scan barcode', () => openScanner()),
-    tile('search', 'Search foods', () => openSearch()),
-    tile('scale', 'Scale calculator', () => openCalculator()),
-    tile('run', 'Exercise', () => openExercise()),
-    tile('weight', 'Body weight', openWeight),
-    tile('moon', 'Sleep', openSleep),
-    tile('drop', 'Water', openWater),
-    h('label', { class: 'btn', style: 'border-radius:18px;min-height:88px', onclick: () => (store.state.date = dayKey()) }, icon('image'), 'From library', pick(false))));
+  const today = () => (store.state.date = dayKey());
+  openSheet(store.state.date === dayKey() ? 'Add' : `Add to ${niceDay(store.state.date)}`, h('div', { class: 'stack' },
+    segmented(MEALS, pickedMeal(), chooseMeal, 'Which meal'),
+    h('div', { class: 'menu' },
+      h('label', { class: 'btn primary', style: 'grid-column:1/-1;min-height:64px', onclick: today }, icon('camera'), 'Snap my food', pick(true)),
+      h('label', { class: 'btn', style: 'border-radius:18px;min-height:88px', onclick: today }, icon('image'), 'From library', pick(false)),
+      tile('chat', 'Describe it', () => { closeSheet(); location.hash = '#chat'; }),
+      tile('food', 'Meal, food by food', () => { closeSheet(); openBuilder([], { from: showMenu }); }),
+      tile('barcode', 'Scan barcode', go(() => openScanner())),
+      tile('search', 'Search foods', go(() => openSearch())),
+      tile('scale', 'Scale calculator', go(() => openCalculator()))),
+    h('h2', {}, 'Not food'),
+    h('div', { class: 'menu' },
+      tile('drop', 'Drinks', go(() => openWater(() => openSearch({ title: 'What did you drink?' })))),
+      tile('run', 'Exercise', go(() => openExercise())),
+      tile('check', 'Pushups', go(() => openPushups(store.state.date))),
+      tile('moon', 'Sleep', go(openSleep)),
+      tile('weight', 'Body weight', go(openWeight)))));
 }
 
 export function openSearch({ title = 'Search foods', onPick } = {}) {
@@ -42,7 +55,7 @@ export function openSearch({ title = 'Search foods', onPick } = {}) {
     const seen = new Set();
     const meals = store.all().filter((r) => r.kind === 'meal' && !r.deleted).sort((a, b) => b.ts - a.ts).filter((m) => !seen.has(m.name.toLowerCase()) && seen.add(m.name.toLowerCase())).slice(0, 12);
     results.replaceChildren(...(meals.length && !onPick ? [h('h2', {}, 'Log again'), ...meals.map((m) => h('button', { class: 'row tappable', onclick: () => {
-      const saved = store.save({ ...structuredClone(m), id: store.uid('m'), date: store.state.date, ts: Date.now(), mealType: mealTypeNow() });
+      const saved = store.save({ ...structuredClone(m), id: store.uid('m'), date: store.state.date, ts: Date.now(), mealType: pickedMeal() });
       toast(`Logged ${m.name}`, { action: 'Edit', onAction: () => editMeal(saved.id) });
       closeSheet();
     } }, h('div', { class: 'grow' }, h('div', { class: 'title' }, m.name), h('div', { class: 'small muted' }, `${fmt(mealTotals(m).kcal)} kcal`)), icon('plus')))] : [h('div', { class: 'empty' }, 'Type a food, like "greek yogurt".')]));
@@ -73,40 +86,50 @@ export function openExercise(existing) {
   const s = store.settings();
   const imperial = s.units === 'imperial';
   const KM = 1.60934;
-  const draft = existing ? { ...existing } : { id: store.uid('e'), kind: 'exercise', date: store.state.date, exercise: 'run', intensity: 'medium', minutes: null, distanceKm: null };
+  const draft = existing ? structuredClone(existing) : { id: store.uid('e'), kind: 'exercise', date: store.state.date, exercise: 'run', intensity: 'medium', minutes: null, distanceKm: null };
+  const number = (value, label) => h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', value: value ? String(value) : '', 'aria-label': label });
   const chips = h('div', { class: 'chips' });
-  const distance = h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', value: draft.distanceKm ? String(Math.round((imperial ? draft.distanceKm / KM : draft.distanceKm) * 100) / 100) : '' });
-  const minutes = h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', value: draft.minutes ? String(draft.minutes) : '' });
-  const kcal = h('input', { type: 'number', inputmode: 'numeric', min: '0', value: existing ? String(existing.kcal) : '' });
-  const distanceField = h('label', { class: 'field' }, h('span', {}, `Distance (${imperial ? 'miles' : 'km'})`), distance);
+  const distance = number(draft.distanceKm && Math.round((imperial ? draft.distanceKm / KM : draft.distanceKm) * 100) / 100, 'Distance');
+  const minutes = number(draft.minutes, 'Minutes');
+  const kcal = number(existing?.ownKcal ? existing.kcal : null, 'Calories, if you know them');
+  const result = h('div', { class: 'estimate num', role: 'status' });
+  const quick = imperial ? [['1 mi', 1], ['2 mi', 2], ['5K', 3.11], ['5 mi', 5]] : [['2 km', 2], ['5 km', 5], ['8 km', 8], ['10 km', 10]];
+  const distanceField = h('div', { class: 'stack' },
+    h('label', { class: 'field' }, h('span', {}, `How far? (${imperial ? 'miles' : 'km'})`), distance),
+    h('div', { class: 'chips' }, quick.map(([label, v]) => h('button', { type: 'button', class: 'chip', onclick: () => { distance.value = String(v); estimate(); } }, label))));
+  const lifts = openLifts(draft, () => estimate());
   const estimate = () => {
     draft.distanceKm = distanceField.hidden ? null : (Number(distance.value) || 0) * (imperial ? KM : 1) || null;
     draft.minutes = Number(minutes.value) || null;
-    // Blank means "you work it out": the estimate shows as a hint and is used on save.
-    const guess = guessed();
-    kcal.placeholder = guess ? `About ${guess}` : 'Estimated for you';
+    const burned = Math.round(Number(kcal.value) || guessed());
+    result.textContent = burned > 0 ? `${Number(kcal.value) ? '' : 'About '}${fmt(burned)} calories` : draft.exercise === 'lift' ? 'Add your sets or the minutes' : distanceField.hidden ? 'Add the minutes' : 'Add a distance or the minutes';
   };
-  const guessed = () => estimateBurn({ type: draft.exercise, minutes: draft.minutes, distanceKm: draft.distanceKm, intensity: draft.intensity }, s.profile.weightKg);
+  // With no time given, lifting is counted as about three minutes a set, rest included.
+  const guessed = () => estimateBurn({ type: draft.exercise, minutes: draft.minutes || (draft.exercise === 'lift' ? lifts.count() * 3 : null), distanceKm: draft.distanceKm, intensity: draft.intensity }, s.profile.weightKg);
   const draw = () => {
     chips.replaceChildren(...Object.entries(EXERCISE).map(([key, v]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(key === draft.exercise), onclick: () => { draft.exercise = key; draw(); estimate(); } }, v.label)));
     distanceField.hidden = !EXERCISE[draft.exercise].kmh;
+    lifts.node.hidden = draft.exercise !== 'lift';
   };
-  distance.addEventListener('input', estimate);
-  minutes.addEventListener('input', estimate);
+  for (const field of [distance, minutes, kcal]) field.addEventListener('input', estimate);
   draw();
   estimate();
   const sheet = openSheet(existing ? 'Edit exercise' : 'Log exercise', h('div', { class: 'stack' },
     chips,
-    h('div', { class: 'two' }, distanceField, h('label', { class: 'field' }, h('span', {}, 'Minutes'), minutes)),
+    distanceField,
+    lifts.node,
+    h('label', { class: 'field' }, h('span', {}, 'How long? (minutes, optional)'), minutes),
     segmented([['light', 'Easy'], ['medium', 'Moderate'], ['hard', 'Hard']], draft.intensity, (v) => { draft.intensity = v; estimate(); }, 'Effort'),
-    h('label', { class: 'field' }, h('span', {}, 'Calories burned (leave blank if you don’t know)'), kcal),
+    h('details', { open: Boolean(existing?.ownKcal) }, h('summary', { class: 'small muted' }, 'I know the calories (from a watch)'), kcal),
+    result,
     h('button', { class: 'btn primary block', onclick: () => {
       estimate();
       const burned = Math.round(Number(kcal.value) || guessed());
-      if (!(burned > 0)) return toast('Add minutes or a distance so I can estimate.');
+      if (!(burned > 0)) return toast(result.textContent);
       const label = EXERCISE[draft.exercise].label;
-      const extra = draft.distanceKm ? ` ${distance.value} ${imperial ? 'mi' : 'km'}` : draft.minutes ? ` ${draft.minutes} min` : '';
-      store.save({ ...draft, ts: draft.ts || Date.now(), name: label + extra, kcal: burned });
+      const moves = draft.exercise === 'lift' ? lifts.moves() : [];
+      const extra = draft.distanceKm ? ` ${distance.value} ${imperial ? 'mi' : 'km'}` : moves.length ? `: ${moves.map((m) => m.name).join(', ')}` : draft.minutes ? ` ${draft.minutes} min` : '';
+      store.save({ ...draft, moves, ownKcal: Boolean(Number(kcal.value)), ts: draft.ts || Date.now(), name: label + extra, kcal: burned });
       sheet.close();
       if (!existing) toast('Exercise logged');
     } }, existing ? 'Save' : 'Log it'),
