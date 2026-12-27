@@ -6,6 +6,7 @@ import { openAddMenu, openExercise } from '../add.js';
 import { recoveryTips } from '../shared/health.js';
 import { tipCards } from './health.js';
 import { openSleep, openWater, waterText } from '../habits.js';
+import { sleepButton } from '../sleeptimer.js';
 
 function ring(ratio) {
   const r = 46, c = 2 * Math.PI * r;
@@ -62,6 +63,7 @@ export function dayDetail(date) {
       ring(d.total.kcal / budget)),
     h('div', { class: 'macros' }, macro('Protein', 'protein', 'var(--protein)'), macro('Carbs', 'carbs', 'var(--carbs)'), macro('Sugar', 'sugar', 'var(--sugar)'), macro('Fat', 'fat', 'var(--fat)')),
     h('div', { class: 'two', style: 'margin-top:8px' }, habit('Sleep', sleep ? `${sleep.hours} h` : 'Add', openSleep), habit('Water', water ? waterText(water.ml) : 'Add', openWater)),
+    date === dayKey() && sleepButton(),
     h('h2', {}, 'Food'),
     h('div', { class: 'stack' }, d.meals.length
       ? d.meals.map((m) => {

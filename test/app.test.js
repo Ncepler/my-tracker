@@ -185,6 +185,18 @@ test('unlock: the code gets a token, only the token works elsewhere, and guessin
   }
 });
 
+test('sleep taps: 20 s to undo, asleep 10 min after, awake 5 min before', async () => {
+  const { sleepPhase, hoursSlept } = await import('../public/js/shared/sleep.js');
+  const at = 1e12, wakeAt = at + 8 * 3600e3;
+  assert.equal(sleepPhase({ at }, at + 19e3), 'dozing');
+  assert.equal(sleepPhase({ at }, at + 21e3), 'asleep');
+  assert.equal(sleepPhase({ at, wakeAt }, wakeAt + 5e3), 'waking');
+  assert.equal(sleepPhase({ at, wakeAt }, wakeAt + 30e3), 'done');
+  assert.equal(sleepPhase({ at, deleted: true }, at), 'awake');
+  assert.equal(hoursSlept({ at, wakeAt }), 7.75);
+  assert.equal(hoursSlept({ at, wakeAt: at + 60e3 }), null);
+});
+
 test('reminders skip meals already logged', () => {
   const now = new Date('2026-01-01T17:00:00Z');
   const settings = { ...n.DEFAULT_SETTINGS };

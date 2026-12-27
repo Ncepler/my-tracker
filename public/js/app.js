@@ -4,6 +4,7 @@ import { creds } from './api.js';
 import { dayKey } from './shared/nutrition.js';
 import { openAddMenu } from './add.js';
 import { keypad } from './keypad.js';
+import { tapSleep, settleSleep } from './sleeptimer.js';
 import { closeBuilder } from './meal.js';
 import { stopVoice } from './voice.js';
 import * as today from './views/today.js';
@@ -12,6 +13,15 @@ import * as chat from './views/chat.js';
 import * as settings from './views/settings.js';
 import * as health from './views/health.js';
 
+// The Home Screen widget opens /#sleep. Remember when, in case the code has to be typed first.
+let sleepAsked = null;
+function noteSleepLink() {
+  if (location.hash !== '#sleep') return false;
+  sleepAsked = Date.now();
+  history.replaceState(null, '', '#today');
+  return true;
+}
+noteSleepLink();
 const view = document.getElementById('view');
 const tabs = document.getElementById('tabs');
 const VIEWS = { today, calendar, health, chat, settings };
@@ -55,15 +65,27 @@ async function start() {
   tabs.hidden = false;
   draw();
   await store.sync();
+  runSleepLink();
+}
+
+// After syncing, so the phone knows whether this tap is "good night" or "good morning".
+function runSleepLink() {
+  if (!sleepAsked || locked) return;
+  tapSleep(sleepAsked);
+  sleepAsked = null;
+  draw();
+  store.sync();
 }
 
 window.addEventListener('hashchange', () => {
+  if (noteSleepLink()) store.sync().then(runSleepLink);
   closeSheet();
   closeBuilder();
   stopVoice();
   draw();
   window.scrollTo(0, 0);
 });
+window.addEventListener('morsel:sleep', () => !locked && route() === 'today' && draw());
 window.addEventListener('morsel:locked', () => !locked && lock('Enter your code again.'));
 // Redraw after data changes, except chat, which repaints itself and must not lose the keyboard.
 store.onChange(() => { if (['today', 'calendar', 'health'].includes(route())) draw(); });
@@ -75,7 +97,7 @@ document.addEventListener('visibilitychange', () => {
     lastDay = store.state.date = dayKey();
     draw();
   }
-  store.sync();
+  store.sync().then(() => settleSleep());
 });
 window.addEventListener('online', () => store.sync());
 

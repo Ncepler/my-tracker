@@ -1,6 +1,6 @@
 // Network first, so updates show up right away; the cache is only for being offline.
 const CACHE = 'morsel-v1';
-const SHELL = ['/', '/css/app.css', '/manifest.webmanifest', '/js/app.js', '/js/ui.js', '/js/store.js', '/js/api.js', '/js/editor.js', '/js/add.js', '/js/meal.js', '/js/voice.js', '/js/keypad.js', '/js/habits.js', '/js/views/health.js', '/js/shared/health.js', '/js/calc.js', '/js/scan.js', '/js/shared/nutrition.js', '/js/views/today.js', '/js/views/calendar.js', '/js/views/chat.js', '/js/views/settings.js'];
+const SHELL = ['/', '/css/app.css', '/manifest.webmanifest', '/js/app.js', '/js/ui.js', '/js/store.js', '/js/api.js', '/js/editor.js', '/js/add.js', '/js/meal.js', '/js/voice.js', '/js/sleeptimer.js', '/js/shared/sleep.js', '/js/keypad.js', '/js/habits.js', '/js/views/health.js', '/js/shared/health.js', '/js/calc.js', '/js/scan.js', '/js/shared/nutrition.js', '/js/views/today.js', '/js/views/calendar.js', '/js/views/chat.js', '/js/views/settings.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

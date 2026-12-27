@@ -6,8 +6,8 @@ import { dayKey } from './shared/nutrition.js';
 const OZ = 29.5735;
 export const waterText = (ml) => (store.settings().units === 'imperial' ? `${Math.round(ml / OZ)} oz` : `${Math.round(ml)} ml`);
 
-export function saveSleep({ date, hours, quality }) {
-  return store.save({ id: `sleep-${date}`, kind: 'sleep', date, ts: Date.now(), hours, quality: quality || 'okay', deleted: false });
+export function saveSleep({ date, hours, quality, timed = false, end = null }) {
+  return store.save({ id: `sleep-${date}`, kind: 'sleep', date, ts: Date.now(), hours, quality: quality || 'okay', timed, end, deleted: false });
 }
 
 export function addWater(date, ml) {
