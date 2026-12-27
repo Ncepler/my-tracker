@@ -13,11 +13,12 @@ import * as chat from './views/chat.js';
 import * as settings from './views/settings.js';
 import * as health from './views/health.js';
 
-// The Home Screen widget opens /#sleep. Remember when, in case the code has to be typed first.
+// The Home Screen widget opens /#bed or /#wake. Remember when, in case the code has to be typed first.
 let sleepAsked = null;
 function noteSleepLink() {
-  if (location.hash !== '#sleep') return false;
-  sleepAsked = Date.now();
+  const want = location.hash.slice(1);
+  if (want !== 'bed' && want !== 'wake') return false;
+  sleepAsked = { at: Date.now(), want };
   history.replaceState(null, '', '#today');
   return true;
 }
@@ -71,7 +72,7 @@ async function start() {
 // After syncing, so the phone knows whether this tap is "good night" or "good morning".
 function runSleepLink() {
   if (!sleepAsked || locked) return;
-  tapSleep(sleepAsked);
+  tapSleep(sleepAsked.at, sleepAsked.want);
   sleepAsked = null;
   draw();
   store.sync();

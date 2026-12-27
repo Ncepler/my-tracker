@@ -25,15 +25,19 @@ export function settleSleep(now = Date.now()) {
   toast(`Saved ${hours} h of sleep`);
 }
 
-/** One tap: go to sleep, wake up, or undo either within 20 seconds. */
-export function tapSleep(now = Date.now()) {
+/** One tap: go to sleep, wake up, or undo either within 20 seconds.
+ *  `want` is 'bed' or 'wake' when the tap came from the widget, which has a button for each. */
+export function tapSleep(now = Date.now(), want = null) {
   settleSleep(now);
   const rec = current();
   const phase = sleepPhase(rec, now);
+  const asleep = phase === 'asleep' && now - rec.at < 24 * 3600e3;
+  if (want === 'bed' && asleep) return toast('Already counting your sleep.');
+  if (want === 'wake' && !asleep && phase !== 'waking') return toast('No bedtime tap to wake from.');
   if (phase === 'dozing') { store.remove(ID); return toast('Undone'); }
   if (phase === 'waking') { put(rec.at, null); return toast('Undone. Still asleep.'); }
   // A tap left over from days ago is forgotten, not counted as one long sleep.
-  if (phase === 'asleep' && now - rec.at < 24 * 3600e3) put(rec.at, now);
+  if (asleep) put(rec.at, now);
   else put(now, null);
   setTimeout(() => { settleSleep(); window.dispatchEvent(new Event('morsel:sleep')); }, GRACE + 100);
 }
