@@ -100,7 +100,7 @@ export function render(view, redraw) {
     redraw();
   };
   const streak = store.streak();
-  view.replaceChildren(
+  view.replaceChildren(...[
     h('div', { class: 'head' },
       h('h1', {}, date === today ? 'Today' : niceDay(date)),
       h('div', { class: 'flex' },
@@ -110,7 +110,9 @@ export function render(view, redraw) {
         h('button', { class: 'icon-btn', 'aria-label': 'Settings', onclick: () => (location.hash = '#settings') }, icon('gear')))),
     h('div', { class: 'week' }, week.map((k) => h('button', { 'aria-pressed': String(k === date), 'aria-label': niceDay(k), disabled: k > today, onclick: () => { store.state.date = k; redraw(); } },
       niceDay(k, { weekday: 'narrow' }), h('b', {}, String(parseDay(k).getDate())), h('i', { class: store.day(k).meals.length ? 'on' : '' })))),
+    store.state.syncError && store.pending().length > 0 && h('div', { class: 'card small', role: 'alert', style: 'color:var(--danger);font-weight:600' },
+      `${store.pending().length} change${store.pending().length > 1 ? 's are' : ' is'} saved on this phone but not backed up yet. ${store.state.syncError}`),
     ...dayDetail(date, pushupCard(date)).flat(2).filter(Boolean),
-    ...progress().filter(Boolean),
-  );
+    ...progress(),
+  ].filter(Boolean));
 }

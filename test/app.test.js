@@ -228,6 +228,13 @@ test('pushups: 11:30pm New York in summer and winter, warning booked then cancel
   assert.match(calls[1].url, /morsel-test-topic\/pushups-2026-12-27$/);
 });
 
+test('storage: a weak tag from a compressed download is made usable for the write check', async () => {
+  const { strongEtag } = await import('../lib/store.js');
+  assert.equal(strongEtag('W/"abc"'), '"abc"');
+  assert.equal(strongEtag('"abc"'), '"abc"');
+  assert.equal(strongEtag(undefined), undefined);
+});
+
 test('reminders skip meals already logged', () => {
   const now = new Date('2026-01-01T17:00:00Z');
   const settings = { ...n.DEFAULT_SETTINGS };
