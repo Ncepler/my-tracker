@@ -168,6 +168,11 @@ test('unlock: the code gets a token, only the token works elsewhere, and guessin
     const { token } = await unlock('482913', 'phone');
     assert.equal(await allowed(token), true);
     assert.equal(await allowed('482913'), false);
+    let status;
+    process.env.VERCEL = '1'; // a deployment with no storage must still say "locked"
+    await requireAuth({ headers: {} }, { status(code) { status = code; return this; }, json() {} });
+    delete process.env.VERCEL;
+    assert.equal(status, 401);
     const guesses = await Promise.all(Array.from({ length: 30 }, () => unlock('000000', 'attacker')));
     assert.equal(guesses.filter((g) => !g.wait).length, 10);
     assert.ok((await unlock('482913', 'attacker')).wait, 'locked out even with the right code');

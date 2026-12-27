@@ -1,5 +1,6 @@
 import { h, icon, closeSheet } from './ui.js';
 import * as store from './store.js';
+import { creds } from './api.js';
 import { dayKey } from './shared/nutrition.js';
 import { openAddMenu } from './add.js';
 import { keypad } from './keypad.js';
@@ -46,7 +47,8 @@ async function start() {
     await store.loadConfig();
   } catch (err) {
     if (err.status === 401) return lock();
-    if (err.status === 503) return lock(err.message);
+    // A server error must never open the app on a phone that hasn't unlocked.
+    if (err.status === 503 || (err.status && !creds.passcode)) return lock(err.message);
     // Offline: carry on with what's on the phone.
   }
   locked = false;
