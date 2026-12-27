@@ -279,3 +279,24 @@ test('workout screenshots: read into sets, refused when there are none', async (
   await assert.rejects(readWorkout({ images, client: reply([]) }), /No sets found/);
   await assert.rejects(readWorkout({ images: ['nope'], client: reply([]) }), /not a picture/);
 });
+
+test('patterns: needs enough days, then finds the link', async () => {
+  const { dayTable, findPatterns } = await import('../public/js/shared/patterns.js');
+  const records = [];
+  const at = (day, hour) => new Date(2026, 0, day, hour).getTime();
+  const key = (day) => `2026-01-${String(day).padStart(2, '0')}`;
+  let kg = 68;
+  for (let day = 1; day <= 14; day++) {
+    records.push({ id: `w${day}`, kind: 'weight', date: key(day), ts: at(day, 7), kg });
+    const big = day % 2 === 0;
+    records.push({ id: `m${day}`, kind: 'meal', date: key(day), ts: at(day, big ? 21 : 18), items: [{ grams: big ? 900 : 400, per100: { kcal: 250, protein: 10 } }] });
+    kg += big ? 0.6 : -0.6;
+  }
+  const rows = dayTable(records, { units: 'imperial' }, key(20));
+  const { found } = findPatterns(rows);
+  assert.ok(found.some((p) => p.key === 'kcal-change' && /higher/.test(p.title)), 'more food, more weight next morning');
+  assert.equal(findPatterns(rows.slice(0, 5)).found.length, 0);
+  // Weigh-ins hours apart aren't compared.
+  records.find((r) => r.id === 'w2').ts = at(2, 20);
+  assert.equal(dayTable(records, { units: 'imperial' }, key(20))[0].change, null);
+});

@@ -87,7 +87,7 @@ function logCard(card) {
     card.recordId = saved.id;
   } else {
     const old = card.recordId && store.get(card.recordId);
-    const saved = store.save({ id: card.recordId || store.uid('m'), kind: 'meal', date: card.date, ts: old?.ts || Date.now(), name: card.name, icon: iconFor(card), mealType: card.mealType, items: structuredClone(card.items), via: 'chat' });
+    const saved = store.save({ id: card.recordId || store.uid('m'), kind: 'meal', date: card.date, ts: old?.ts || card.eatenAt || Date.now(), name: card.name, icon: iconFor(card), mealType: card.mealType, items: structuredClone(card.items), via: 'chat' });
     card.recordId = saved.id;
   }
   card.state = 'logged';
@@ -170,6 +170,7 @@ async function ask() {
   status = 'Looking';
   const reply = { role: 'assistant', text: '', cards: [] };
   const photoId = turns.at(-1)?.photos?.[0];
+  const takenAt = turns.at(-1)?.takenAt;
   turns.push(reply);
   paint(true);
   try {
@@ -191,6 +192,7 @@ async function ask() {
           old.state = 'replaced';
         }
         card.photoId ||= photoId;
+        card.eatenAt = old?.eatenAt || takenAt;
         reply.cards.push(card);
       } else if (event.type === 'error') reply.error = event.message;
       paint(true);
@@ -229,7 +231,7 @@ export function sendEating(entry) {
   const at = new Date(entry.ts).toTimeString().slice(0, 5);
   const weight = entry.weight.trim();
   const scaleNote = weight ? `\nKitchen scale shows ${weight}${/^[\d.]+$/.test(weight) ? ` ${store.settings().foodUnit || 'g'}` : ''}.` : '';
-  turns.push({ role: 'user', text: `${entry.note.trim() || 'Log this.'}${scaleNote}\nThis was ${entry.mealType}, eaten on ${entry.date}${entry.date === dayKey(new Date(entry.ts)) ? ` around ${at}` : ''}.`, photos: entry.photos });
+  turns.push({ role: 'user', text: `${entry.note.trim() || 'Log this.'}${scaleNote}\nThis was ${entry.mealType}, eaten on ${entry.date}${entry.date === dayKey(new Date(entry.ts)) ? ` around ${at}` : ''}.`, photos: entry.photos, takenAt: entry.ts });
   logDay = null;
   keep();
   ask();

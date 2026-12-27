@@ -1,3 +1,4 @@
+import { hourOn, clock } from '../shared/patterns.js';
 import { openCooking, isCooking } from './cooking.js';
 import { waiting, openEating, thumb as photoThumb } from '../eating.js';
 import { hasWorkout, resumeWorkout } from './workout.js';
@@ -47,7 +48,7 @@ function servingCard(f) {
 export function mealRow(m) {
   const n = mealTotals(m);
   return h('button', { class: 'row tappable', onclick: () => editMeal(m.id) }, thumb(m),
-    h('div', { class: 'grow' }, h('div', { class: 'title' }, m.name), h('div', { class: 'small muted num' }, `P ${fmt(n.protein)} · C ${fmt(n.carbs)} · S ${fmt(n.sugar)}`)),
+    h('div', { class: 'grow' }, h('div', { class: 'title' }, m.name), h('div', { class: 'small muted num' }, `${hourOn(m.ts, m.date) != null ? `${clock(hourOn(m.ts, m.date))} · ` : ''}P ${fmt(n.protein)} · C ${fmt(n.carbs)} · S ${fmt(n.sugar)}`)),
     h('b', { class: 'num' }, fmt(n.kcal)));
 }
 

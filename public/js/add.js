@@ -161,14 +161,22 @@ export function openWeight() {
   const imperial = s.units === 'imperial';
   const LB = 2.20462;
   const input = h('input', { type: 'number', inputmode: 'decimal', step: '0.1', value: String(Math.round(s.profile.weightKg * (imperial ? LB : 1) * 10) / 10), 'aria-label': 'Body weight' });
+  const time = h('input', { type: 'time', value: store.state.date === dayKey() ? new Date().toTimeString().slice(0, 5) : '', 'aria-label': 'Time weighed' });
+  const past = store.all().filter((r) => r.kind === 'weight' && !r.deleted).sort((a, b) => b.ts - a.ts).slice(0, 5);
+  const history = past.length > 0 && h('div', { class: 'stack' }, h('h2', {}, 'Recent weigh-ins'), past.map((w) => h('div', { class: 'flex between' },
+    h('span', { class: 'small num' }, `${niceDay(w.date)}, ${new Date(w.ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · ${Math.round(w.kg * (imperial ? LB : 1) * 10) / 10} ${imperial ? 'lb' : 'kg'}`),
+    h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Delete weigh-in from ${niceDay(w.date)}`, onclick: () => { store.remove(w.id); sheet.close(); toast('Weigh-in deleted', { action: 'Undo', onAction: () => store.restore(w.id) }); } }, icon('trash')))));
   const sheet = openSheet('Body weight', h('form', { class: 'stack', onsubmit: (e) => {
     e.preventDefault();
     const value = Number(input.value);
     if (!(value > 40 && value < 700)) return toast('Check that number.');
-    store.logWeight(Math.round((value / (imperial ? LB : 1)) * 10) / 10, store.state.date);
+    store.logWeight(Math.round((value / (imperial ? LB : 1)) * 10) / 10, store.state.date, time.value);
     sheet.close();
     toast('Weight saved');
-  } }, h('label', { class: 'field' }, h('span', {}, imperial ? 'Pounds' : 'Kilograms'), input), h('button', { class: 'btn primary block' }, 'Save')));
+  } }, h('label', { class: 'field' }, h('span', {}, imperial ? 'Pounds' : 'Kilograms'), input),
+    h('label', { class: 'field' }, h('span', {}, 'What time?'), time),
+    h('button', { class: 'btn primary block' }, 'Save'),
+    history));
   input.focus();
   input.select();
 }

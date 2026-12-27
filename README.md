@@ -38,6 +38,7 @@ The ntfy topic works like a password: anyone who knows the name can read your no
 - **Servings**: under each day, foods with a label serving show how many servings you had, how many more fit, and a red-to-green meter.
 - **Snap my food → Eating**: take photos, add notes, then **Upload now** or **Upload later**. Waiting ones sit on Today and don't count until uploaded.
 - **Snap my food → Cooking**: add ingredients with photos and notes, ask questions while you cook, save the recipe, and log only the servings you ate.
+- **Health → Patterns**: what has tended to go with what (food, timing, sleep, exercise against weight, sleep, energy), after 8 days. Meals and weigh-ins carry a time you can change.
 - **Workouts**: Exercise → Start a workout. Sets, reps and weight on a number pad, what you did last time, a rest timer, routines. Finished pushup sets count toward the day's 100. Tap the set number to remove a set.
 - **Liftoff screenshots**: Exercise → Upload Liftoff screenshots. Claude reads the sets, you check them and tap Finish. The screenshots aren't stored.
 - **Recovery food**: after you log exercise, Today and Health suggest what to eat, each marked with how strong the evidence is.

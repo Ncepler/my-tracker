@@ -126,7 +126,13 @@ export function editMeal(id) {
   from = meal.items.length > 1 ? sources(meal.items) : null;
   const name = h('input', { type: 'text', value: meal.name, 'aria-label': 'Meal name' });
   const date = h('input', { type: 'date', value: meal.date, 'aria-label': 'Date' });
-  const edited = () => ({ ...meal, name: name.value.trim() || meal.name, date: date.value || meal.date });
+  const clockOf = (ts) => new Date(ts).toTimeString().slice(0, 5);
+  const time = h('input', { type: 'time', value: clockOf(meal.ts), 'aria-label': 'Time eaten' });
+  const edited = () => {
+    const day = date.value || meal.date;
+    const moved = time.value && (time.value !== clockOf(meal.ts) || day !== meal.date);
+    return { ...meal, name: name.value.trim() || meal.name, date: day, ts: moved ? new Date(`${day}T${time.value}`).getTime() : meal.ts };
+  };
   const original = JSON.stringify(store.get(id));
   let settled = false;
   const onClose = () => {
@@ -139,7 +145,7 @@ export function editMeal(id) {
     from && [h('h2', {}, 'Where it comes from'), from.node],
     h('h2', {}, 'Details'),
     segmented(MEALS, meal.mealType, (v) => (meal.mealType = v), 'Meal'),
-    date,
+    h('div', { class: 'two' }, date, time),
     h('button', { class: 'btn primary block', onclick: () => {
       settled = true;
       store.save(edited());

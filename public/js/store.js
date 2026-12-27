@@ -52,9 +52,9 @@ export function restore(id) {
   if (r) save({ ...r, deleted: false });
 }
 
-export function logWeight(kg, date = dayKey()) {
-  // Every weigh-in is its own point on the graph. A past day gets noon.
-  const ts = date === dayKey() ? Date.now() : new Date(`${date}T12:00`).getTime();
+export function logWeight(kg, date = dayKey(), time) {
+  // Every weigh-in is its own point on the graph. A past day with no time given gets noon.
+  const ts = time ? new Date(`${date}T${time}`).getTime() : date === dayKey() ? Date.now() : new Date(`${date}T12:00`).getTime();
   save({ id: uid('weight'), kind: 'weight', date, ts, kg });
   if (date === dayKey()) saveSettings({ profile: { ...settings().profile, weightKg: kg } });
 }

@@ -1,9 +1,11 @@
-import { h, fmt, segmented } from '../ui.js';
+import { h, fmt, segmented, niceDay } from '../ui.js';
 import { graphs } from './graphs.js';
 import * as store from '../store.js';
 import { dayKey } from '../shared/nutrition.js';
 import { healthReport, recoveryTips } from '../shared/health.js';
 import { openSleep, openWater } from '../habits.js';
+import { dayTable, findPatterns, clock, MIN_PAIRS } from '../shared/patterns.js';
+import { openWeight } from '../add.js';
 
 export function tipCards(tips) {
   return h('div', { class: 'stack' }, tips.map((tip) => h('div', { class: 'card' },
@@ -16,11 +18,42 @@ const factorRow = (f) => h('div', { class: 'card' },
   h('div', { class: 'flex between' }, h('b', {}, f.label), h('span', { class: 'small muted num' }, f.detail)),
   h('div', { class: 'meter', role: 'img', 'aria-label': `${f.score} out of 100` }, h('i', { style: `left:${f.score}%` })));
 
+/** What goes with what, from your own days. */
+function patterns() {
+  const s = store.settings();
+  const unit = s.units === 'imperial' ? 'lb' : 'kg';
+  const rows = dayTable(store.all(), s);
+  const { found, most } = findPatterns(rows, unit);
+  const recent = rows.filter((r) => r.weight != null || r.kcal != null || r.firstMeal != null).slice(-14).reverse();
+  const line = (r) => [
+    r.weight != null && `${r.weight.toFixed(1)} ${unit}${r.weighedAt != null ? ` at ${clock(r.weighedAt)}` : ''}`,
+    r.kcal != null && `${fmt(r.kcal)} kcal`,
+    r.grams ? `${fmt(r.grams)} g food` : null,
+    r.lastMeal != null && `last ate ${clock(r.lastMeal)}`,
+  ].filter(Boolean).join(' · ') || 'Food only partly logged';
+  return [
+    h('button', { class: 'btn block', style: 'margin-top:10px', onclick: openWeight }, 'Log weight'),
+    h('h2', {}, 'Patterns'),
+    found.length
+      ? h('div', { class: 'stack' }, found.map((p) => h('div', { class: 'card stack' },
+        h('b', {}, p.title),
+        [p.high, p.low].map((g) => h('div', { class: 'flex between small' }, h('span', { class: 'muted' }, `Days with about ${g.label}`), h('b', { class: 'num' }, g.value))),
+        p.also.length > 0 && h('div', { class: 'small muted' }, `Also true when you ${p.also.join(', ')}. These tend to happen together.`),
+        h('div', { class: 'small muted' }, `From ${p.days} days${p.days < 20 ? ', so treat it as an early hint' : ''}`))))
+      : h('div', { class: 'card' },
+        h('b', {}, most < MIN_PAIRS ? `${MIN_PAIRS - most} more days to go` : 'No clear link yet'),
+        h('div', { class: 'small muted' }, most < MIN_PAIRS ? 'Log your food, and weigh in at about the same time each day, ideally right after waking up.' : 'Nothing moves together strongly enough to be worth telling you. More days may change that.')),
+    h('div', { class: 'small muted', style: 'margin:8px 4px 0' }, 'These are things that happened together, not proof that one caused the other. Day-to-day weight is mostly water and food still in you.'),
+    recent.length > 0 && [h('h2', {}, 'Your days'), h('div', { class: 'card stack' }, recent.map((r) => h('div', {}, h('b', { class: 'small' }, niceDay(r.date)), h('div', { class: 'small muted num' }, line(r)))))],
+  ];
+}
+
 let tab = 'overview';
 
 export function render(view, redraw) {
-  const tabs = segmented([['overview', 'Overview'], ['graphs', 'Graphs']], tab, (v) => { tab = v; redraw(); }, 'Health sections');
+  const tabs = segmented([['overview', 'Overview'], ['graphs', 'Graphs'], ['patterns', 'Patterns']], tab, (v) => { tab = v; redraw(); }, 'Health sections');
   if (tab === 'graphs') return view.replaceChildren(h('div', { class: 'head' }, h('h1', {}, 'Health')), tabs, h('div', { style: 'height:10px' }), ...graphs(redraw));
+  if (tab === 'patterns') return view.replaceChildren(...[h('div', { class: 'head' }, h('h1', {}, 'Health')), tabs, patterns()].flat(2).filter(Boolean));
   const today = dayKey();
   const s = store.settings();
   const r = healthReport(store.all(), s, today);
