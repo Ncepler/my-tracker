@@ -31,8 +31,12 @@ const route = () => (VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 't
 
 function drawTabs() {
   const tab = (name, iconName, label) => h('button', { class: 'tab', 'aria-current': route() === name ? 'page' : null, onclick: () => {
-    if (route() === name) window.scrollTo({ top: 0, behavior: 'smooth' });
-    else location.hash = `#${name}`;
+    // The Today tab always means today, even after looking at another day.
+    const jumped = name === 'today' && store.state.date !== dayKey();
+    if (jumped) store.state.date = dayKey();
+    if (route() !== name) location.hash = `#${name}`;
+    else if (jumped) draw();
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   } }, icon(iconName), label);
   tabs.replaceChildren(
     tab('today', 'home', 'Today'), tab('calendar', 'calendar', 'Calendar'),

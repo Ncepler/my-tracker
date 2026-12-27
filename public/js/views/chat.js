@@ -18,6 +18,9 @@ let text = '';
 let busy = false;
 let status = '';
 let paint = () => {};
+let logDay = null; // set when the + menu was opened on an earlier day
+export const setLogDay = (date) => (logDay = date === dayKey() ? null : date);
+const dayNote = () => (logDay ? `\nThis was on ${logDay}.` : '');
 
 const keep = () => localStorage.setItem('morsel.chat', JSON.stringify(turns.slice(-60)));
 /** Empties the conversation only. Returns a way to bring it back. */
@@ -203,7 +206,8 @@ export function sendMeal(items) {
     label: `Item ${n + 1}${item.name.trim() ? `: ${item.name.trim()}` : ''}${item.weight.trim() ? ` (kitchen scale: ${item.weight.trim()}${/^[\d.]+$/.test(item.weight.trim()) ? ` ${store.settings().foodUnit || 'g'}` : ''})` : ''}`,
     count: item.photos.length,
   }));
-  turns.push({ role: 'user', text: `Log this meal.\n${groups.map((g) => g.label).join('\n')}`, photos: items.flatMap((i) => i.photos), groups });
+  turns.push({ role: 'user', text: `Log this meal.\n${groups.map((g) => g.label).join('\n')}${dayNote()}`, photos: items.flatMap((i) => i.photos), groups });
+  logDay = null;
   keep();
   ask();
   return true;
@@ -212,7 +216,8 @@ export function sendMeal(items) {
 function send() {
   if (busy || (!text.trim() && !attached.length) || !ready()) return;
   const scaleNote = Number(weight) > 0 ? `\nKitchen scale shows ${weight} ${weightUnit}.` : '';
-  turns.push({ role: 'user', text: (text.trim() || 'Log this.') + scaleNote, photos: attached });
+  turns.push({ role: 'user', text: (text.trim() || 'Log this.') + scaleNote + dayNote(), photos: attached });
+  logDay = null;
   text = '';
   weight = '';
   attached = [];
@@ -245,10 +250,11 @@ export function render(view) {
       h('div', { class: 'grow' }, input), sendButton));
 
   const drawTray = () => {
-    if (!attached.length) return tray.replaceChildren();
+    const chip = logDay && h('button', { class: 'chip logging', 'aria-label': 'Log to today instead', onclick: () => { logDay = null; paint(); } }, `Logging to ${niceDay(logDay)} ×`);
+    if (!attached.length) return tray.replaceChildren(...(chip ? [chip] : []));
     const grams = h('input', { type: 'number', inputmode: 'decimal', step: 'any', placeholder: 'On a scale?', value: weight, 'aria-label': 'Scale weight', oninput: (e) => (weight = e.target.value), style: 'width:130px;min-height:44px' });
     const unit = h('button', { class: 'chip', 'aria-label': 'Switch weight unit', onclick: () => { weightUnit = weightUnit === 'g' ? 'oz' : 'g'; unit.textContent = weightUnit; } }, weightUnit);
-    tray.replaceChildren(h('div', { class: 'attached' },
+    tray.replaceChildren(...(chip ? [chip] : []), h('div', { class: 'attached' },
       attached.map((id) => {
         const img = h('img', { alt: 'Attached photo' });
         store.getPhoto(id).then((p) => (img.src = p?.thumb || ''));

@@ -6,6 +6,7 @@ import { addFood, editMeal, MEALS, chooseMeal, pickedMeal } from './editor.js';
 import { openScanner } from './scan.js';
 import { openCalculator } from './calc.js';
 import { openBuilder } from './meal.js';
+import { setLogDay } from './views/chat.js';
 import { openSleep, openWater, openPushups } from './habits.js';
 import { openLifts } from './lifts.js';
 import { EXERCISE, estimateBurn, mealTotals, dayKey } from './shared/nutrition.js';
@@ -24,14 +25,15 @@ function showMenu() {
   } });
   const go = (fn) => () => { backTo(showMenu); fn(); };
   const tile = (name, label, onclick) => h('button', { class: 'press', onclick }, icon(name), label);
-  const today = () => (store.state.date = dayKey());
+  // Photos and chat are dated by Claude, so say which day when it isn't today.
+  const dated = () => setLogDay(store.state.date);
   openSheet(store.state.date === dayKey() ? 'Add' : `Add to ${niceDay(store.state.date)}`, h('div', { class: 'stack' },
     segmented(MEALS, pickedMeal(), chooseMeal, 'Which meal'),
     h('div', { class: 'menu' },
-      h('label', { class: 'btn primary', style: 'grid-column:1/-1;min-height:64px', onclick: today }, icon('camera'), 'Snap my food', pick(true)),
-      h('label', { class: 'btn', style: 'border-radius:18px;min-height:88px', onclick: today }, icon('image'), 'From library', pick(false)),
-      tile('chat', 'Describe it', () => { closeSheet(); location.hash = '#chat'; }),
-      tile('food', 'Meal, food by food', () => { closeSheet(); openBuilder([], { from: showMenu }); }),
+      h('label', { class: 'btn primary', style: 'grid-column:1/-1;min-height:64px', onclick: dated }, icon('camera'), 'Snap my food', pick(true)),
+      h('label', { class: 'btn', style: 'border-radius:18px;min-height:88px', onclick: dated }, icon('image'), 'From library', pick(false)),
+      tile('chat', 'Describe it', () => { dated(); closeSheet(); location.hash = '#chat'; }),
+      tile('food', 'Meal, food by food', () => { dated(); closeSheet(); openBuilder([], { from: showMenu }); }),
       tile('barcode', 'Scan barcode', go(() => openScanner())),
       tile('search', 'Search foods', go(() => openSearch())),
       tile('scale', 'Scale calculator', go(() => openCalculator()))),
@@ -102,6 +104,7 @@ export function openExercise(existing) {
     draft.distanceKm = distanceField.hidden ? null : (Number(distance.value) || 0) * (imperial ? KM : 1) || null;
     draft.minutes = Number(minutes.value) || null;
     const burned = Math.round(Number(kcal.value) || guessed());
+    result.classList.toggle('prompt', !(burned > 0));
     result.textContent = burned > 0 ? `${Number(kcal.value) ? '' : 'About '}${fmt(burned)} calories` : draft.exercise === 'lift' ? 'Add your sets or the minutes' : distanceField.hidden ? 'Add the minutes' : 'Add a distance or the minutes';
   };
   // With no time given, lifting is counted as about three minutes a set, rest included.

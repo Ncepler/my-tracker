@@ -99,7 +99,7 @@ function deck(from) {
     h('b', { class: 'clamp', style: 'font-size:22px' }, item.name || (item.photos.length ? `${item.photos.length} photo${item.photos.length > 1 ? 's' : ''}` : 'Nothing added yet')),
     item.photos.length
       ? h('div', { class: `mosaic n${Math.min(item.photos.length, 4)}` }, item.photos.slice(0, 4).map((id) => photo(id)))
-      : h('div', { class: 'card-empty muted' }, icon('camera'), 'Tap to add photos'),
+      : h('div', { class: 'card-empty muted' }, icon('camera'), 'Tap to add photos or describe it'),
     h('div', { class: 'small muted' }, item.weight ? `Scale: ${item.weight}` : 'Tap to edit'));
 
   let drag = null, moved = false;

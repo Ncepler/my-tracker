@@ -40,7 +40,7 @@ export function openSleep() {
 export function openWater(otherDrink) {
   const date = store.state.date;
   const imperial = store.settings().units === 'imperial';
-  const total = h('div', { class: 'big num' });
+  const total = h('div', { class: 'estimate num' });
   const draw = () => {
     const r = store.get(`water-${date}`);
     total.textContent = waterText(r && !r.deleted ? r.ml : 0);

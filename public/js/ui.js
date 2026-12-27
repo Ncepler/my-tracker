@@ -71,8 +71,9 @@ let nextBack = null;
 export const backTo = (fn) => (nextBack = fn);
 
 export function openSheet(title, body, { onClose } = {}) {
+  // A sheet that replaces another (search, then the food) keeps the same way back.
+  const back = nextBack || current?.back;
   current?.close(true);
-  const back = nextBack;
   nextBack = null;
   const returnFocus = document.activeElement;
   const bodyEl = h('div', { class: 'sheet-body' }, body);
@@ -137,7 +138,7 @@ export function openSheet(title, body, { onClose } = {}) {
   behind.forEach((el) => (el.inert = true));
   document.addEventListener('keydown', onKey);
   sheet.focus({ preventScroll: true });
-  current = { close, body: bodyEl };
+  current = { close, body: bodyEl, back };
   return current;
 }
 

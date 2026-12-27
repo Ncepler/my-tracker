@@ -81,6 +81,8 @@ export function itemList(items, { onChange } = {}) {
   };
   draw();
   totals.replaceChildren(statsRow(sum(items.map((i) => scale(i.per100, i.grams)))));
+  // A single food opens showing its own numbers, so a total would repeat them.
+  totals.hidden = items.length === 1;
   return { totals, list };
 }
 
@@ -124,6 +126,13 @@ export function editMeal(id) {
   from = meal.items.length > 1 ? sources(meal.items) : null;
   const name = h('input', { type: 'text', value: meal.name, 'aria-label': 'Meal name' });
   const date = h('input', { type: 'date', value: meal.date, 'aria-label': 'Date' });
+  const edited = () => ({ ...meal, name: name.value.trim() || meal.name, date: date.value || meal.date });
+  const original = JSON.stringify(store.get(id));
+  let settled = false;
+  const onClose = () => {
+    const next = edited();
+    if (!settled && JSON.stringify(next) !== original) toast('Changes not saved', { action: 'Save', onAction: () => store.save(next), ms: 7000 });
+  };
   const sheet = openSheet('Meal', h('div', { class: 'stack' },
     name,
     h('div', { class: 'card stack' }, list, totals),
@@ -132,17 +141,20 @@ export function editMeal(id) {
     segmented(MEALS, meal.mealType, (v) => (meal.mealType = v), 'Meal'),
     date,
     h('button', { class: 'btn primary block', onclick: () => {
-      store.save({ ...meal, name: name.value.trim() || meal.name, date: date.value || meal.date });
+      settled = true;
+      store.save(edited());
       sheet.close();
     } }, 'Save'),
     h('button', { class: 'btn block', onclick: () => {
+      settled = true;
       store.save({ ...meal, id: store.uid('m'), date: dayKey(), ts: Date.now() });
       sheet.close();
       toast('Logged again for today');
     } }, 'Log again today'),
     h('button', { class: 'btn danger block', onclick: () => {
+      settled = true;
       store.remove(id);
       sheet.close();
       toast('Meal deleted', { action: 'Undo', onAction: () => store.restore(id) });
-    } }, 'Delete')));
+    } }, 'Delete')), { onClose });
 }

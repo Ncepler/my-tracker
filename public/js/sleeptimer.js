@@ -53,8 +53,8 @@ export function sleepButton() {
     if (phase === 'done') return settleSleep();
     const pending = phase === 'dozing' || phase === 'waking';
     const left = pending ? Math.ceil((GRACE - (now - (rec.wakeAt || rec.at))) / 1000) : 0;
-    const title = pending ? `Undo (${left}s)` : phase === 'asleep' ? 'I’m awake' : 'Going to sleep';
-    const note = phase === 'dozing' ? 'Sleep starts counting 10 minutes from your tap.'
+    const title = pending ? `Tap to undo (${left}s)` : phase === 'asleep' ? 'I’m awake' : 'Going to sleep';
+    const note = phase === 'dozing' ? 'Going to sleep. Counting starts 10 minutes after your tap.'
       : phase === 'waking' ? 'Counting you awake from 5 minutes before your tap.'
       : phase === 'asleep' ? `Asleep since about ${clock(rec.at + 10 * 60e3)}` : '';
     box.replaceChildren(

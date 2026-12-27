@@ -63,7 +63,7 @@ function card(key, range) {
   const all = g.data();
   const since = range === 'all' ? '' : dayKey(new Date(now - (Number(range) - 1) * 864e5));
   const shown = all.filter(([date]) => date >= since);
-  const round = (v) => Math.round(v * 10) / 10;
+  const round = (v) => (v >= 50 ? Math.round(v) : Math.round(v * 10) / 10);
   const points = shown.map(([date, v]) => ({ x: noon(date), y: round(v), label: `${round(v).toLocaleString('en-US')}${unit} · ${short(date)}` }));
   let average = null;
   if (shown.length) {
@@ -79,7 +79,7 @@ function card(key, range) {
       average != null && h('span', { class: 'small muted num' }, `${fmtAverage(average)}${unit} ${g.per === 'every' ? 'a day' : 'a logged day'}`)),
     lineChart({ points, from, to: now, name: g.name, goal: g.goal?.(store.settings()) }));
 }
-const fmtAverage = (v) => (v >= 100 ? fmt(v) : String(Math.round(v * 10) / 10));
+const fmtAverage = (v) => (v >= 50 ? fmt(v) : String(Math.round(v * 10) / 10));
 
 /** Weight keeps every weigh-in at its own time of day, so it has its own range. */
 function weightCard() {

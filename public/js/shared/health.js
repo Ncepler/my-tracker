@@ -95,7 +95,7 @@ export function healthReport(records, settings, today) {
     for (const d of days) for (const m of d.meals) for (const i of m.items) by.set(i.name, (by.get(i.name) || 0) + scale(i.per100, i.grams)[key]);
     const all = [...by.values()].reduce((a, b) => a + b, 0);
     const [name, amount] = [...by].sort((a, b) => b[1] - a[1])[0] || [];
-    return amount > 0 ? { name, share: Math.round((amount / all) * 100) } : null;
+    return amount >= 5 ? { name, share: Math.round((amount / all) * 100) } : null;
   };
 
   const weight = factors.reduce((n, f) => n + f.weight, 0);

@@ -77,6 +77,7 @@ export function openScanner(onFood = (food) => addFood(food, { via: 'barcode' })
       else controls = running;
     } catch (err) {
       console.warn(err);
+      if (video.isConnected) video.parentElement.hidden = true;
       if (video.isConnected) status.textContent = "Camera isn't available. Allow camera access, or use a photo or the number below.";
     }
   })().catch((err) => toast(err.message));

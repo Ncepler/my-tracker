@@ -68,7 +68,7 @@ function dayDetail(date) {
     h('div', { class: 'num' }, h('b', {}, missed ? '–' : fmt(d.total[key])), h('span', { class: 'muted small' }, ` / ${t[key]} g`)),
     bar(d.total[key] / t[key], color));
   const hero = missed || fasting
-    ? h('div', {}, h('div', { class: 'big' }, fasting ? 'Fasting' : 'Not logged'), h('div', { class: 'small muted' }, fasting ? 'Counted as not eating.' : 'Left out of your averages.'))
+    ? h('div', {}, h('div', { class: 'word' }, fasting ? 'Fasting' : 'Not logged'), h('div', { class: 'small muted' }, fasting ? 'Counted as not eating.' : 'Left out of your averages.'))
     : h('div', {},
       h('div', { class: 'big num' }, fmt(Math.abs(left))),
       h('div', { style: 'font-weight:600;margin-top:4px' }, left >= 0 ? 'calories left' : 'calories over'),
@@ -121,7 +121,7 @@ export function render(view, redraw) {
     h('div', { class: 'head' },
       h('h1', {}, date === today ? 'Today' : niceDay(date)),
       h('div', { class: 'flex' },
-        streak > 0 && h('span', { class: 'small muted', style: 'font-weight:700' }, `${streak} day streak`),
+        date === today && streak > 0 && h('span', { class: 'small muted', style: 'font-weight:700' }, `${streak} day streak`),
         h('button', { class: 'icon-btn', 'aria-label': 'Previous week', onclick: () => move(-7) }, icon('left')),
         h('button', { class: 'icon-btn', 'aria-label': 'Next week', disabled: week.includes(today), onclick: () => move(7) }, icon('right')),
         h('button', { class: 'icon-btn', 'aria-label': 'Settings', onclick: () => (location.hash = '#settings') }, icon('gear')))),

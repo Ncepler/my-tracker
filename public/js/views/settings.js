@@ -1,4 +1,4 @@
-import { h, toggle, toast } from '../ui.js';
+import { h, icon, toggle, toast } from '../ui.js';
 import * as store from '../store.js';
 import { creds, sendJson } from '../api.js';
 import { askClear } from './chat.js';
@@ -13,7 +13,7 @@ export function render(view, redraw) {
 
   const topic = h('input', { type: 'text', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', value: s.ntfy.topic, placeholder: 'tracker-something-random', onchange: (e) => ntfy({ topic: e.target.value.trim() }) });
   view.replaceChildren(
-    h('div', { class: 'head' }, h('h1', {}, 'Settings')),
+    h('div', { class: 'head' }, h('div', { class: 'flex' }, h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => history.back() }, icon('left')), h('h1', {}, 'Settings'))),
     store.state.syncError && h('div', { class: 'card small', style: 'color:var(--danger)' }, `Not backed up yet: ${store.state.syncError}`),
     h('h2', {}, 'Daily targets'),
     h('div', { class: 'card stack' },
