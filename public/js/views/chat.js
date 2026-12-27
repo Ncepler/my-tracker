@@ -1,0 +1,253 @@
+import { h, icon, fmt, niceDay, toast } from '../ui.js';
+import * as store from '../store.js';
+import { chat, creds } from '../api.js';
+import { dayKey } from '../shared/nutrition.js';
+import { itemList, MEALS } from '../editor.js';
+import { micButton, join } from '../voice.js';
+import { openBuilder, closeBuilder } from '../meal.js';
+
+export const MAX_PHOTOS = 5;
+let turns = [];
+try { turns = JSON.parse(localStorage.getItem('morsel.chat')) || []; } catch { /* start fresh */ }
+let attached = [];
+let weight = '';
+let weightUnit = null;
+let text = '';
+let busy = false;
+let status = '';
+let paint = () => {};
+
+const keep = () => localStorage.setItem('morsel.chat', JSON.stringify(turns.slice(-60)));
+export function clearChat() {
+  turns = [];
+  keep();
+}
+
+export async function attach(files) {
+  try {
+    if (files.length > MAX_PHOTOS - attached.length) toast(`Up to ${MAX_PHOTOS} photos at a time.`);
+    for (const file of files.slice(0, MAX_PHOTOS - attached.length)) {
+      attached.push(await store.preparePhoto(file));
+      paint();
+    }
+  } catch {
+    toast("Couldn't open that photo.");
+  }
+  paint();
+}
+
+function findCard(id) {
+  for (const t of turns) for (const c of t.cards || []) if (c.id === id) return c;
+}
+
+function logCard(card) {
+  if (card.type === 'exercise') {
+    const saved = store.save({ id: card.recordId || store.uid('e'), kind: 'exercise', date: card.date, ts: Date.now(), exercise: card.exercise, name: card.name, minutes: card.minutes, distanceKm: card.distanceKm, intensity: card.intensity, kcal: card.kcal });
+    card.recordId = saved.id;
+  } else {
+    const old = card.recordId && store.get(card.recordId);
+    if (card.photoId) store.queuePhoto(card.photoId);
+    const saved = store.save({ id: card.recordId || store.uid('m'), kind: 'meal', date: card.date, ts: old?.ts || Date.now(), name: card.name, mealType: card.mealType, items: structuredClone(card.items), photoId: card.photoId || old?.photoId, via: 'chat' });
+    card.recordId = saved.id;
+  }
+  card.state = 'logged';
+  keep();
+  paint();
+}
+
+function draftView(card) {
+  if (card.state === 'replaced') return h('div', { class: 'card draft replaced small' }, `${card.name}: updated below`);
+  const logged = card.state === 'logged';
+  const when = card.date === dayKey() ? '' : ` · ${niceDay(card.date)}`;
+  const action = h('button', { class: `btn block${logged ? '' : ' primary'}`, disabled: logged, onclick: () => logCard(card) },
+    logged ? 'Logged ✓' : card.recordId ? 'Update log' : 'Log it');
+  if (card.type === 'exercise') {
+    return h('div', { class: 'card draft stack' },
+      h('div', { class: 'flex between' }, h('div', {}, h('b', {}, card.name), h('div', { class: 'small muted' }, `Exercise${when}`)), h('b', { class: 'num' }, `−${fmt(card.kcal)} kcal`)),
+      action);
+  }
+  // Changing an amount after logging turns the button back into "Update log".
+  const { totals, list } = itemList(card.items, { onChange: () => {
+    if (card.state === 'logged') {
+      card.state = 'draft';
+      action.disabled = false;
+      action.textContent = 'Update log';
+      action.classList.add('primary');
+    }
+    keep();
+  } });
+  const type = MEALS.find(([k]) => k === card.mealType)?.[1] || 'Meal';
+  return h('div', { class: 'card draft stack' },
+    h('div', {}, h('b', {}, card.name), h('div', { class: 'small muted' }, `${type}${when} · check the amounts`)),
+    list, totals, action);
+}
+
+/** What the server needs to know about the conversation so far. */
+async function history() {
+  const recent = turns.filter((t) => !t.error || t.cards?.length).slice(-16);
+  // Newest photos first, within what one request can carry (Vercel stops at 4.5 MB).
+  // A big meal is shrunk to fit rather than dropped.
+  const images = new Map();
+  let room = 3_600_000;
+  for (const t of recent.filter((t) => t.photos?.length).slice(-2).reverse()) {
+    let full = (await Promise.all(t.photos.map(async (id) => (await store.getPhoto(id))?.full))).filter(Boolean);
+    const size = () => full.reduce((n, data) => n + data.length, 0);
+    if (size() > room && images.size) break;
+    for (const [max, quality] of [[1200, 0.7], [1024, 0.65], [800, 0.6], [640, 0.55]]) {
+      if (size() <= room) break;
+      full = await Promise.all(full.map((data) => store.shrink(data, max, quality)));
+    }
+    room -= size();
+    images.set(t, full);
+  }
+  return recent.map((t) => ({
+    role: t.role,
+    text: t.text,
+    cards: t.cards?.map((c) => ({ ...c, items: c.items?.map(({ name, grams, foodId, per100, servingGrams }) => ({ name, grams, foodId, servingGrams, per100: foodId ? undefined : per100 })) })),
+    photos: images.get(t) || t.photos?.map(() => 'earlier'),
+    groups: images.has(t) ? t.groups : undefined,
+  }));
+}
+
+async function ask() {
+  if (busy) return;
+  busy = true;
+  status = 'Looking';
+  const reply = { role: 'assistant', text: '', cards: [] };
+  const photoId = turns.at(-1)?.photos?.[0];
+  turns.push(reply);
+  paint(true);
+  try {
+    const body = {
+      history: await history(),
+      now: new Date().toString(),
+      date: dayKey(),
+      pending: [...new Map([...store.pending(), store.settings()].map((r) => [r.id, r])).values()],
+    };
+    await chat(body, (event) => {
+      if (event.type === 'status') status = event.text;
+      else if (event.type === 'text') { reply.text += event.delta; status = ''; }
+      else if (event.type === 'card') {
+        const card = { ...event.card, state: 'draft' };
+        const old = card.replaces && findCard(card.replaces);
+        if (old) {
+          card.recordId = old.recordId;
+          card.photoId = old.photoId;
+          old.state = 'replaced';
+        }
+        card.photoId ||= photoId;
+        reply.cards.push(card);
+      } else if (event.type === 'error') reply.error = event.message;
+      paint(true);
+    });
+  } catch (err) {
+    reply.error = err.message;
+  }
+  busy = false;
+  status = '';
+  keep();
+  paint(true);
+}
+
+function ready() {
+  if (busy) return toast('Still working on the last one.');
+  if (!store.state.config.serverKey && !creds.claudeKey) return toast('Add your Claude API key first.', { action: 'Settings', onAction: () => { closeBuilder(); location.hash = '#settings'; } });
+  return true;
+}
+
+/** A meal from the builder: photos stay grouped by the item they belong to. */
+export function sendMeal(items) {
+  if (!ready()) return false;
+  const groups = items.map((item, n) => ({
+    label: `Item ${n + 1}${item.name.trim() ? `: ${item.name.trim()}` : ''}${item.weight.trim() ? ` (kitchen scale: ${item.weight.trim()}${/^[\d.]+$/.test(item.weight.trim()) ? ` ${store.settings().foodUnit || 'g'}` : ''})` : ''}`,
+    count: item.photos.length,
+  }));
+  turns.push({ role: 'user', text: `Log this meal.\n${groups.map((g) => g.label).join('\n')}`, photos: items.flatMap((i) => i.photos), groups });
+  keep();
+  ask();
+  return true;
+}
+
+function send() {
+  if (busy || (!text.trim() && !attached.length) || !ready()) return;
+  const scaleNote = Number(weight) > 0 ? `\nKitchen scale shows ${weight} ${weightUnit}.` : '';
+  turns.push({ role: 'user', text: (text.trim() || 'Log this.') + scaleNote, photos: attached });
+  text = '';
+  weight = '';
+  attached = [];
+  keep();
+  ask();
+}
+
+function retry() {
+  turns.pop();
+  ask();
+}
+
+export function render(view) {
+  weightUnit ||= store.settings().foodUnit || 'g';
+  const log = h('div', { class: 'chat' });
+  const tray = h('div');
+  const input = h('textarea', { rows: '1', placeholder: 'Add a note', value: text, enterkeyhint: 'send', 'aria-label': 'Message',
+    oninput: (e) => { text = e.target.value; sendButton.disabled = busy || (!text.trim() && !attached.length); },
+    onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); input.value = text; } } });
+  const sendButton = h('button', { class: 'icon-btn', style: 'background:var(--accent);color:var(--accent-ink)', 'aria-label': 'Send', onclick: () => { send(); input.value = text; } }, icon('send'));
+  const picker = (name, label, capture) => h('label', { class: 'icon-btn filled tappable', 'aria-label': label }, icon(name),
+    h('input', { type: 'file', accept: 'image/*', capture: capture && 'environment', multiple: !capture, class: 'sr', onchange: async (e) => { const files = [...e.target.files]; e.target.value = ''; await attach(files); } }));
+  const composer = h('div', { class: 'composer' }, tray,
+    h('div', { class: 'flex' }, picker('camera', 'Take photo', true), picker('image', 'Choose photo', false),
+      micButton((said) => {
+        text = join(text, said);
+        input.value = text;
+        sendButton.disabled = busy;
+      }),
+      h('div', { class: 'grow' }, input), sendButton));
+
+  const drawTray = () => {
+    if (!attached.length) return tray.replaceChildren();
+    const grams = h('input', { type: 'number', inputmode: 'decimal', step: 'any', placeholder: 'On a scale?', value: weight, 'aria-label': 'Scale weight', oninput: (e) => (weight = e.target.value), style: 'width:130px;min-height:44px' });
+    const unit = h('button', { class: 'chip', 'aria-label': 'Switch weight unit', onclick: () => { weightUnit = weightUnit === 'g' ? 'oz' : 'g'; unit.textContent = weightUnit; } }, weightUnit);
+    tray.replaceChildren(h('div', { class: 'attached' },
+      attached.map((id) => {
+        const img = h('img', { alt: 'Attached photo' });
+        store.getPhoto(id).then((p) => (img.src = p?.thumb || ''));
+        return h('div', { class: 'ph' }, img, h('button', { 'aria-label': 'Remove photo', onclick: () => { attached = attached.filter((x) => x !== id); paint(); } }, '×'));
+      }),
+      attached.length < MAX_PHOTOS && h('label', { class: 'chip tappable', style: 'display:inline-flex;align-items:center' }, '+ angle',
+        h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'sr', onchange: async (e) => { const files = [...e.target.files]; e.target.value = ''; await attach(files); } })),
+      grams, unit));
+  };
+
+  const drawLog = () => {
+    const nodes = [];
+    turns.forEach((turn, i) => {
+      if (turn.role === 'user') {
+        if (turn.photos?.length) nodes.push(h('div', { class: 'shots' }, turn.photos.map((id) => {
+          const img = h('img', { alt: 'Your food photo' });
+          store.getPhoto(id).then((p) => (img.src = p?.thumb || ''));
+          return img;
+        })));
+        nodes.push(h('div', { class: 'bubble user' }, turn.text));
+        return;
+      }
+      for (const card of turn.cards || []) nodes.push(draftView(card));
+      if (turn.text) nodes.push(h('div', { class: 'bubble bot' }, turn.text));
+      if (turn.error) nodes.push(h('div', { class: 'bubble bot error' }, turn.error, i === turns.length - 1 && !turn.cards?.length && h('div', {}, h('button', { class: 'btn small-btn', style: 'margin-top:8px', onclick: retry }, 'Try again'))));
+    });
+    if (busy && status) nodes.push(h('div', { class: 'thinking', role: 'status' }, h('span', { class: 'spin' }), status));
+    if (!turns.length) nodes.push(h('div', { class: 'card empty' }, h('b', { style: 'color:var(--ink)' }, 'Send a photo of your plate.'), h('br'), 'Add anything the camera can\'t see, like "plus a spoonful of peanut butter". You can also say "ran 5K" or "lifted for 40 minutes".'));
+    log.replaceChildren(...nodes);
+  };
+
+  paint = (scroll) => {
+    if (!log.isConnected) return;
+    drawLog();
+    drawTray();
+    sendButton.disabled = busy || (!text.trim() && !attached.length);
+    if (scroll || attached.length) window.scrollTo({ top: document.body.scrollHeight });
+  };
+  view.replaceChildren(h('div', { class: 'head' }, h('h1', {}, 'Chat'),
+    h('div', { class: 'flex' }, h('button', { class: 'btn small-btn', onclick: () => openBuilder() }, 'Meal builder'),
+      turns.length > 0 && h('button', { class: 'btn small-btn', onclick: () => { if (!busy) { clearChat(); render(view); } } }, 'Clear'))), log, composer);
+  paint(true);
+}

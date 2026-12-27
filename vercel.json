@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/*.js": { "maxDuration": 120, "includeFiles": "data/**" }
+  },
+  "crons": [
+    { "path": "/api/cron?slot=lunch", "schedule": "30 16 * * *" },
+    { "path": "/api/cron?slot=dinner", "schedule": "30 23 * * *" },
+    { "path": "/api/cron?slot=summary", "schedule": "30 1 * * *" }
+  ],
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "no-referrer" }, { "key": "X-Robots-Tag", "value": "noindex" }] }
+  ]
+}
