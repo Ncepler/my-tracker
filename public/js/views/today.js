@@ -1,3 +1,4 @@
+import { hasWorkout, resumeWorkout } from './workout.js';
 import { h, icon, fmt, niceDay, parseDay } from '../ui.js';
 import * as store from '../store.js';
 import { mealTotals, dayKey, servingReport } from '../shared/nutrition.js';
@@ -81,6 +82,7 @@ function dayDetail(date) {
       habit('Sleep', sleep ? `${sleep.hours} h` : 'Add', openSleep),
       habit('Water', water ? waterText(water.ml) : 'Add', openWater),
       habit('Pushups', done >= PUSHUP_GOAL ? `${done} ✓` : done ? `${PUSHUP_GOAL - done} left` : 'Add', () => openPushups(date))),
+    date === dayKey() && hasWorkout() && h('button', { class: 'btn primary block', style: 'margin-top:8px', onclick: resumeWorkout }, icon('weight'), 'Workout in progress · Resume'),
     date === dayKey() && sleepButton(),
     date === dayKey() && h('button', { class: 'btn block', style: 'margin-top:8px', onclick: openFeel }, 'How I’m feeling'),
     todoSection(date),

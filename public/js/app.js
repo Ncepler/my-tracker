@@ -6,6 +6,7 @@ import { openAddMenu } from './add.js';
 import { keypad } from './keypad.js';
 import { tapSleep, settleSleep } from './sleeptimer.js';
 import { closeBuilder } from './meal.js';
+import { closeWorkout } from './views/workout.js';
 import { stopVoice } from './voice.js';
 import * as today from './views/today.js';
 import * as calendar from './views/calendar.js';
@@ -53,6 +54,7 @@ function draw() {
 function lock(message) {
   locked = true;
   closeSheet();
+  closeWorkout();
   tabs.hidden = true;
   view.replaceChildren(keypad(message, start));
 }
@@ -93,6 +95,7 @@ window.addEventListener('hashchange', () => {
   if (noteSleepLink()) store.sync().then(runSleepLink);
   closeSheet();
   closeBuilder();
+  closeWorkout();
   stopVoice();
   draw();
   window.scrollTo(0, 0);

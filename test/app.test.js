@@ -258,3 +258,24 @@ test('the to-do connector adds once, ticks and removes, and settings move to 200
   assert.equal(iconFor({ name: 'Caramelized onion chicken with Gruyere cheese', icon: 'cheese' }), 'chicken');
   assert.equal(iconFor({ name: 'Cheeseburger and fries' }), 'burger');
 });
+
+test('workout: volume, last time, and pushups kept in step', async () => {
+  const { volume, previousSets, swapPushups, isPushups } = await import('../public/js/shared/workout.js');
+  const moves = [{ name: 'Push Ups', sets: [{ weight: 0, reps: 23, done: true }, { weight: 0, reps: 5, done: false }] }];
+  assert.equal(volume(moves, 175, () => true), 4025);
+  const records = [{ id: 'a', kind: 'exercise', ts: 1, moves: [{ name: 'Squat', sets: [{ weight: 100, reps: 5 }] }] }, { id: 'b', kind: 'exercise', ts: 2, moves: [{ name: 'squat', sets: [{ weight: 110, reps: 4 }] }] }];
+  assert.equal(previousSets(records, 'Squat')[0].weight, 110);
+  assert.equal(previousSets(records, 'Squat', 'b')[0].weight, 100);
+  assert.deepEqual(swapPushups([30, 20, 30], [30], [25]), [30, 20, 25]);
+  assert.ok(isPushups('Push-ups') && !isPushups('Pike Push Ups'));
+});
+
+test('workout screenshots: read into sets, refused when there are none', async () => {
+  const { readWorkout } = await import('../lib/liftoff.js');
+  const reply = (exercises) => ({ beta: { messages: { stream: (req) => { assert.equal(req.messages[0].content[0].type, 'image'); return { finalMessage: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ title: null, date: null, duration_minutes: 40, bodyweight: null, exercises }) }] }) }; } } } });
+  const images = ['data:image/jpeg;base64,AAAA'];
+  const got = await readWorkout({ images, client: reply([{ name: 'Squat', sets: [{ weight: 135, reps: 5 }, { weight: 135, reps: 0 }] }]) });
+  assert.deepEqual(got.exercises, [{ name: 'Squat', sets: [{ weight: 135, reps: 5 }] }]);
+  await assert.rejects(readWorkout({ images, client: reply([]) }), /No sets found/);
+  await assert.rejects(readWorkout({ images: ['nope'], client: reply([]) }), /not a picture/);
+});

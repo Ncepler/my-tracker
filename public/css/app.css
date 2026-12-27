@@ -310,3 +310,34 @@ details input { margin-top: 6px; }
 .hero .word { font-size: 32px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; }
 .estimate.prompt { font-size: 15px; font-weight: 600; color: var(--muted); }
 .logging { display: inline-flex; align-items: center; margin-bottom: 8px; }
+
+/* workout */
+.workout .builder-scroll { padding: 2px 0 12px; }
+.wk-time { font-size: 20px; font-weight: 700; min-height: 44px; }
+.wk-time.resting { color: var(--accent); }
+.wk-stats { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+.wk-stats b { display: block; font-size: 20px; }
+.wk-move { padding: 12px 8px; }
+.wk-move > .flex { padding: 0 6px; }
+.wk-row { display: grid; grid-template-columns: 40px 1.2fr 1fr 1fr 48px; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 10px; text-align: center; }
+.wk-row.done { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.wk-labels { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 8px; }
+.wk-row button { min-height: 42px; border-radius: 10px; }
+.setno { font-weight: 700; }
+.setno i { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 3px; }
+.prev { font-size: 13px; color: var(--muted); }
+.cell { background: var(--sunk); font-size: 17px; font-weight: 600; }
+.cell.on { outline: 2px solid var(--accent); background: var(--card); }
+.wk-row.done .cell { background: transparent; }
+.tick { background: var(--sunk); display: grid; place-items: center; }
+.tick[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.pad { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding-top: 8px; touch-action: manipulation; }
+.pk { min-height: 46px; border-radius: 10px; background: var(--card); font-size: 19px; font-weight: 600; display: grid; place-items: center; }
+.pk:active { background: var(--sunk); }
+.pk.word { font-size: 14px; }
+.pk.go { grid-row: span 2; background: var(--accent); color: var(--accent-ink); font-size: 16px; }
+.pick > svg { opacity: 0; color: var(--accent); }
+.pick[aria-pressed="true"] { outline: 2px solid var(--accent); }
+.pick[aria-pressed="true"] > svg { opacity: 1; }
+.pick-add { position: sticky; bottom: 0; }
+select { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 10px; }

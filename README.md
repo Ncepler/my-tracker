@@ -36,6 +36,8 @@ The ntfy topic works like a password: anyone who knows the name can read your no
 - **Chat**: "plus a spoonful of peanut butter", "ran 5K", "lifted for 40 minutes".
 - **+ → Scan barcode**: barcodes and product QR codes.
 - **Servings**: under each day, foods with a label serving show how many servings you had, how many more fit, and a red-to-green meter.
+- **Workouts**: Exercise → Start a workout. Sets, reps and weight on a number pad, what you did last time, a rest timer, routines. Finished pushup sets count toward the day's 100. Tap the set number to remove a set.
+- **Liftoff screenshots**: Exercise → Upload Liftoff screenshots. Claude reads the sets, you check them and tap Finish. The screenshots aren't stored.
 - **Recovery food**: after you log exercise, Today and Health suggest what to eat, each marked with how strong the evidence is.
 - **Sleep button** (on Today): tap going to bed and again on waking. Sleep counts from 10 minutes after the first tap to 5 minutes before the second. Tap again within 8 seconds to undo. The links `/#bed` and `/#wake` do the same taps, which is what the Home Screen widget uses.
 - **Pushups** (on Today): 100 a day, logged set by set, with a graph of each day's best set. With notifications on, ntfy warns you at 11:30pm if you aren't done.
