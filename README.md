@@ -37,7 +37,7 @@ The ntfy topic works like a password: anyone who knows the name can read your no
 - **+ → Scan barcode**: barcodes and product QR codes.
 - **Servings**: under each day, foods with a label serving show how many servings you had, how many more fit, and a red-to-green meter.
 - **Recovery food**: after you log exercise, Today and Health suggest what to eat, each marked with how strong the evidence is.
-- **Sleep button** (on Today): tap going to bed and again on waking. Sleep counts from 10 minutes after the first tap to 5 minutes before the second. Tap again within 20 seconds to undo. The links `/#bed` and `/#wake` do the same taps, which is what the Home Screen widget uses.
+- **Sleep button** (on Today): tap going to bed and again on waking. Sleep counts from 10 minutes after the first tap to 5 minutes before the second. Tap again within 8 seconds to undo. The links `/#bed` and `/#wake` do the same taps, which is what the Home Screen widget uses.
 - **Pushups** (on Today): 100 a day, logged set by set, with a graph of each day's best set. With notifications on, ntfy warns you at 11:30pm if you aren't done.
 - **Weight graph**: every weigh-in at its date and time, over 2 weeks, 30 days, 90 days or all time.
 - **Sleep and water**: from +, Today, or by telling the chat.

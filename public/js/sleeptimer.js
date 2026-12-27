@@ -1,4 +1,4 @@
-// The sleep button. The tap is saved at once (so it survives closing the app) and takes effect 20 s later.
+// The sleep button. The tap is saved at once (so it survives closing the app) and takes effect 8 s later.
 import { h, icon, toast } from './ui.js';
 import * as store from './store.js';
 import { dayKey } from './shared/nutrition.js';
@@ -25,7 +25,7 @@ export function settleSleep(now = Date.now()) {
   toast(`Saved ${hours} h of sleep`);
 }
 
-/** One tap: go to sleep, wake up, or undo either within 20 seconds.
+/** One tap: go to sleep, wake up, or undo either within 8 seconds.
  *  `want` is 'bed' or 'wake' when the tap came from the widget, which has a button for each. */
 export function tapSleep(now = Date.now(), want = null) {
   settleSleep(now);

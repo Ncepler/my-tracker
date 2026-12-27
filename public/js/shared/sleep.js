@@ -1,5 +1,5 @@
-// Sleep by two taps. A tap only counts after 20 seconds, so an accidental one can be undone.
-export const GRACE = 20e3;
+// Sleep by two taps. A tap only counts after 8 seconds, so an accidental one can be undone.
+export const GRACE = 8e3;
 const FALL_ASLEEP = 10 * 60e3; // you doze off this long after the night tap
 const AWAKE_BEFORE = 5 * 60e3; // and woke this long before the morning tap
 const MAX_HOURS = 20;
