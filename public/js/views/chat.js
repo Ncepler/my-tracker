@@ -1,6 +1,6 @@
 import { h, icon, fmt, niceDay, toast } from '../ui.js';
 import * as store from '../store.js';
-import { chat, creds } from '../api.js';
+import { chat } from '../api.js';
 import { dayKey } from '../shared/nutrition.js';
 import { itemList, MEALS } from '../editor.js';
 import { micButton, join } from '../voice.js';
@@ -160,7 +160,6 @@ async function ask() {
 
 function ready() {
   if (busy) return toast('Still working on the last one.');
-  if (!store.state.config.serverKey && !creds.claudeKey) return toast('Add your Claude API key first.', { action: 'Settings', onAction: () => { closeBuilder(); location.hash = '#settings'; } });
   return true;
 }
 

@@ -1,10 +1,10 @@
 // Talk instead of typing. Whisper (through Groq) when a key is set, else the browser's recognizer.
 import { h, icon, toast } from './ui.js';
-import { creds, sendWithHeaders } from './api.js';
+import { sendJson } from './api.js';
 import { state } from './store.js';
 
 const MAX_MS = 120_000;
-const KEYBOARD = "Voice isn't available here. Use the mic on your keyboard, or add a free Groq key in Settings.";
+const KEYBOARD = "Voice isn't available here. Use the mic on your keyboard.";
 let active = null; // { stop() } while something is listening
 
 export const stopVoice = () => active?.stop();
@@ -25,7 +25,7 @@ async function record(onText, setMode) {
         reader.onload = () => resolve(reader.result);
         reader.readAsDataURL(new Blob(chunks, { type: (recorder.mimeType || 'audio/mp4').split(';')[0] }));
       });
-      const { text } = await sendWithHeaders('/api/transcribe', { audio }, creds.groqKey ? { 'x-groq-key': creds.groqKey } : {});
+      const { text } = await sendJson('POST', '/api/transcribe', { audio });
       if (text) onText(text);
       else toast("Didn't catch anything.");
     } catch (err) {
@@ -69,7 +69,7 @@ export function micButton(onText) {
     stopVoice();
     try {
       setMode('recording');
-      if ((state.config.transcribe || creds.groqKey) && window.MediaRecorder) await record(onText, setMode);
+      if (state.config.transcribe && window.MediaRecorder) await record(onText, setMode);
       else recognize(onText, setMode);
     } catch (err) {
       setMode('idle');

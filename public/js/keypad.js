@@ -25,6 +25,7 @@ export function keypad(message, onUnlock) {
     busy = true;
     paint();
     try {
+      await new Promise((r) => setTimeout(r, 90)); // let the sixth dot show
       const { token } = await sendJson('POST', '/api/unlock', { passcode: code });
       creds.passcode = token;
       document.removeEventListener('keydown', onKey);
@@ -39,10 +40,20 @@ export function keypad(message, onUnlock) {
     busy = false;
     paint();
   };
-  const key = (label, onclick, props = {}) => h('button', { type: 'button', class: 'key', onclick, ...props }, label);
+  // iPhone web apps get a haptic only when a finger taps a real switch, so every key is one:
+  // a label around a hidden switch. The tap lands on the label and the switch buzzes.
+  const key = (digit, letters, name, onPress, plain) => {
+    const input = h('input', { type: 'checkbox', switch: '', role: 'button', class: 'haptic', 'aria-label': name, onchange: onPress });
+    const label = h('label', { class: plain ? 'key plain' : 'key' }, input, h('b', { 'aria-hidden': 'true' }, digit), letters != null && h('small', { 'aria-hidden': 'true' }, letters));
+    // Light up the moment the finger lands, not when it lifts.
+    label.addEventListener('pointerdown', () => label.classList.add('down'));
+    for (const end of ['pointerup', 'pointercancel', 'pointerleave']) label.addEventListener(end, () => label.classList.remove('down'));
+    return label;
+  };
+  const LETTERS = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
   const pad = h('div', { class: 'pad' },
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => key(d, () => press(d))),
-    h('span'), key('0', () => press('0')), key('⌫', erase, { 'aria-label': 'Delete' }));
+    LETTERS.map((letters, i) => key(String(i + 1), letters, String(i + 1), () => press(String(i + 1)))),
+    h('span'), key('0', '', '0', () => press('0')), key('Delete', null, 'Delete', erase, true));
   const onKey = (e) => {
     if (!pad.isConnected) return document.removeEventListener('keydown', onKey);
     if (/^\d$/.test(e.key)) press(e.key);

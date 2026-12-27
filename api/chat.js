@@ -4,7 +4,7 @@ import { runChat } from '../lib/claude.js';
 import { allRecords, settingsFrom } from '../lib/records.js';
 
 function friendly(err) {
-  if (err instanceof Anthropic.AuthenticationError) return 'The Claude API key was rejected. Check it in Settings or in Vercel.';
+  if (err instanceof Anthropic.AuthenticationError) return 'The Claude API key was rejected. Check ANTHROPIC_API_KEY in Vercel.';
   if (err instanceof Anthropic.PermissionDeniedError) return 'This API key is not allowed to use that model.';
   if (err instanceof Anthropic.RateLimitError) return 'Claude is rate limiting this key. Wait a minute and try again.';
   if (err instanceof Anthropic.APIError && /credit balance/i.test(err.message)) return 'Your Claude API account is out of credit. Add some at platform.claude.com.';
@@ -15,8 +15,8 @@ function friendly(err) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!(await requireAuth(req, res))) return;
-  const apiKey = process.env.ANTHROPIC_API_KEY || req.headers['x-claude-key'];
-  if (!apiKey) return res.status(400).json({ error: 'No Claude API key yet. Paste one in Settings.' });
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return res.status(400).json({ error: 'Set ANTHROPIC_API_KEY in Vercel, then redeploy.' });
 
   const { history = [], now = '', date = '', pending = [] } = req.body || {};
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });

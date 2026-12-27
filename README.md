@@ -11,7 +11,7 @@ A phone-first calorie and exercise tracker. Snap or upload a photo of your food,
    | Name | Value |
    |---|---|
    | `APP_PASSCODE` | The number code you tap in to unlock. Exactly 6 digits. 10 wrong tries locks that phone out for 15 minutes. |
-   | `ANTHROPIC_API_KEY` | Your Claude key from platform.claude.com. (Or skip this and paste it in the app's Settings.) |
+   | `ANTHROPIC_API_KEY` | Your Claude key from platform.claude.com. |
    | `CRON_SECRET` | Any long random text. Needed for the reminders. |
 
 4. **Redeploy** (Deployments → ⋯ → Redeploy) so the variables take effect.
@@ -21,7 +21,7 @@ A phone-first calorie and exercise tracker. Snap or upload a photo of your food,
 1. Open the Vercel address in **Safari** (iPhone) or **Chrome** (Android).
 2. iPhone: Share → **Add to Home Screen**. Android: menu → **Install app**.
 3. Open it **from the home screen**, then tap in your code. (iPhone keeps the installed app's data separate from Safari, so set it up there.)
-4. Settings → About you → **Calculate my targets**.
+4. Settings → **Daily targets** holds your calorie and macro numbers.
 5. Settings → Notifications → **Make one** → copy it → in the ntfy app tap **+** and subscribe to that exact name → **Send a test**.
 
 The ntfy topic works like a password: anyone who knows the name can read your notifications. Use the random one.
@@ -31,7 +31,7 @@ The ntfy topic works like a password: anyone who knows the name can read your no
 - **+ → Snap my food** or **From library**. Add up to 5 angles of the same food (**+ angle**, or select several in your library). If the plate is on a kitchen scale, type the number in "On a scale?" (zero the scale with the empty plate first).
 - **Meals with several items**: + → **Meal, item by item** (or Snap my food). One card per item: tap it, take or upload up to 8 photos (ingredient lists and labels count), tap **X**, then swipe the card right for the next item. **Analyze** sends the whole meal.
 - **While cooking**: + → **Scale calculator**. Pick a food, type a weight to get calories, or type calories to get the weight. Or just ask Chat.
-- **Talk**: tap the mic in Chat or on a meal item, speak, tap again. With a free key from console.groq.com (Settings → Voice, or `GROQ_API_KEY`) it uses Whisper. Without one it tries the browser's recognition, which is unreliable in iPhone home screen apps; the keyboard's mic always works.
+- **Talk**: tap the mic in Chat or on a meal item, speak, tap again. With `GROQ_API_KEY` set in Vercel (free key from console.groq.com) it uses Whisper. Without one it tries the browser's recognition, which is unreliable in iPhone home screen apps; the keyboard's mic always works.
 - **Chat**: "plus a spoonful of peanut butter", "ran 5K", "lifted for 40 minutes".
 - **+ → Scan barcode**: barcodes and product QR codes.
 - **Servings**: under each day, foods with a label serving show how many servings you had, how many more fit, and a red-to-green meter.

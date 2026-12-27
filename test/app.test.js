@@ -132,9 +132,11 @@ test('voice: the recording is forwarded to Whisper and the text comes back', asy
   let out;
   const res = { status() { return this; }, json(body) { out = body; return this; } };
   try {
-    await handler({ method: 'POST', headers: { 'x-groq-key': 'k' }, body: { audio: 'data:audio/mp4;base64,AAAA' } }, res);
+    process.env.GROQ_API_KEY = 'k';
+    await handler({ method: 'POST', headers: {}, body: { audio: 'data:audio/mp4;base64,AAAA' } }, res);
   } finally {
     globalThis.fetch = real;
+    delete process.env.GROQ_API_KEY;
   }
   assert.equal(out.text, 'I ran a 5K.');
   assert.match(sent.url, /groq.com/);

@@ -6,8 +6,8 @@ const TYPES = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'a
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!(await requireAuth(req, res))) return;
-  const key = process.env.GROQ_API_KEY || req.headers['x-groq-key'];
-  if (!key) return res.status(400).json({ error: 'No Groq key yet. Add one in Settings.' });
+  const key = process.env.GROQ_API_KEY;
+  if (!key) return res.status(400).json({ error: 'Voice isn’t set up. Use the mic on your keyboard.' });
   const match = /^data:(audio\/[\w.+-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/.exec(req.body?.audio || '');
   const ext = match && TYPES[match[1]];
   if (!ext) return res.status(400).json({ error: "That recording didn't come through." });

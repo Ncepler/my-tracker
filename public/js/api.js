@@ -1,10 +1,6 @@
 export const creds = {
   get passcode() { return localStorage.getItem('morsel.passcode') || ''; },
   set passcode(v) { localStorage.setItem('morsel.passcode', v); },
-  get claudeKey() { return localStorage.getItem('morsel.claudeKey') || ''; },
-  set claudeKey(v) { localStorage.setItem('morsel.claudeKey', v); },
-  get groqKey() { return localStorage.getItem('morsel.groqKey') || ''; },
-  set groqKey(v) { localStorage.setItem('morsel.groqKey', v); },
 };
 
 export class ApiError extends Error {
@@ -14,12 +10,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, headers = {} } = {}) {
+async function request(path, { method = 'GET', body } = {}) {
   let res;
   try {
     res = await fetch(path, {
       method,
-      headers: { 'x-passcode': creds.passcode, ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      headers: { 'x-passcode': creds.passcode, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -33,14 +29,13 @@ async function request(path, { method = 'GET', body, headers = {} } = {}) {
   return res;
 }
 
-export const sendWithHeaders = (path, body, headers) => request(path, { method: 'POST', body, headers }).then((r) => r.json());
 export const getJson = (path) => request(path).then((r) => r.json());
 export const sendJson = (method, path, body) => request(path, { method, body }).then((r) => r.json());
 export const getBlob = (path) => request(path).then((r) => r.blob());
 
 /** Posts to /api/chat and calls onEvent for every line of the reply. */
 export async function chat(body, onEvent) {
-  const res = await request('/api/chat', { method: 'POST', body, headers: creds.claudeKey ? { 'x-claude-key': creds.claudeKey } : {} });
+  const res = await request('/api/chat', { method: 'POST', body });
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '', finished = false;
