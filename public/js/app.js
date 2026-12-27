@@ -89,7 +89,8 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('morsel:sleep', () => !locked && route() === 'today' && draw());
 window.addEventListener('morsel:locked', () => !locked && lock('Enter your code again.'));
 // Redraw after data changes, except chat, which repaints itself and must not lose the keyboard.
-store.onChange(() => { if (['today', 'calendar', 'health'].includes(route())) draw(); });
+// A card being typed in (class "keep") updates itself, so it isn't rebuilt under the keyboard.
+store.onChange(() => { if (['today', 'calendar', 'health'].includes(route()) && !document.activeElement?.closest('.keep')) draw(); });
 
 let lastDay = dayKey();
 document.addEventListener('visibilitychange', () => {

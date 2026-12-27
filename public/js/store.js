@@ -51,7 +51,9 @@ export function restore(id) {
 }
 
 export function logWeight(kg, date = dayKey()) {
-  save({ id: `weight_${date}`, kind: 'weight', date, ts: Date.now(), kg });
+  // Every weigh-in is its own point on the graph. A past day gets noon.
+  const ts = date === dayKey() ? Date.now() : new Date(`${date}T12:00`).getTime();
+  save({ id: uid('weight'), kind: 'weight', date, ts, kg });
   if (date === dayKey()) saveSettings({ profile: { ...settings().profile, weightKg: kg } });
 }
 

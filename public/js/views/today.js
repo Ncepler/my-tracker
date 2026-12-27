@@ -7,6 +7,7 @@ import { recoveryTips } from '../shared/health.js';
 import { tipCards } from './health.js';
 import { openSleep, openWater, waterText } from '../habits.js';
 import { sleepButton } from '../sleeptimer.js';
+import { pushupCard, progress } from './progress.js';
 import { iconFor, iconSvg } from '../shared/foodicons.js';
 
 function ring(ratio) {
@@ -39,7 +40,7 @@ function servingCard(f) {
     h('div', { class: 'small', style: 'font-weight:600' }, `${verdict} · ${f.why}`));
 }
 
-export function dayDetail(date) {
+export function dayDetail(date, extra = null) {
   const s = store.settings();
   const d = store.day(date);
   const t = s.targets;
@@ -65,6 +66,7 @@ export function dayDetail(date) {
     h('div', { class: 'macros' }, macro('Protein', 'protein', 'var(--protein)'), macro('Carbs', 'carbs', 'var(--carbs)'), macro('Sugar', 'sugar', 'var(--sugar)'), macro('Fat', 'fat', 'var(--fat)')),
     h('div', { class: 'two', style: 'margin-top:8px' }, habit('Sleep', sleep ? `${sleep.hours} h` : 'Add', openSleep), habit('Water', water ? waterText(water.ml) : 'Add', openWater)),
     date === dayKey() && sleepButton(),
+    extra,
     h('h2', {}, 'Food'),
     h('div', { class: 'stack' }, d.meals.length
       ? d.meals.map((m) => {
@@ -108,6 +110,7 @@ export function render(view, redraw) {
         h('button', { class: 'icon-btn', 'aria-label': 'Settings', onclick: () => (location.hash = '#settings') }, icon('gear')))),
     h('div', { class: 'week' }, week.map((k) => h('button', { 'aria-pressed': String(k === date), 'aria-label': niceDay(k), disabled: k > today, onclick: () => { store.state.date = k; redraw(); } },
       niceDay(k, { weekday: 'narrow' }), h('b', {}, String(parseDay(k).getDate())), h('i', { class: store.day(k).meals.length ? 'on' : '' })))),
-    ...dayDetail(date).flat(2).filter(Boolean),
+    ...dayDetail(date, pushupCard(date)).flat(2).filter(Boolean),
+    ...progress().filter(Boolean),
   );
 }

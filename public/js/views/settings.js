@@ -25,6 +25,7 @@ export function render(view, redraw) {
         h('button', { class: 'btn', onclick: () => { topic.value = `morsel-${crypto.randomUUID().slice(0, 12)}`; ntfy({ topic: topic.value }); } }, 'Make one'),
         h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(topic.value); toast('Copied'); } catch { toast('Press and hold the name to copy it.'); } } }, 'Copy')),
       toggle('Send me notifications', s.ntfy.enabled, (v) => ntfy({ enabled: v })),
+      toggle('Pushups not done: warn at 11:30pm', s.ntfy.pushups !== false, (v) => ntfy({ pushups: v })),
       toggle('Lunch reminder (about 12:30)', s.ntfy.lunch, (v) => ntfy({ lunch: v })),
       toggle('Dinner reminder (about 6:30)', s.ntfy.dinner, (v) => ntfy({ dinner: v })),
       toggle('Evening recap (about 8:30)', s.ntfy.summary, (v) => ntfy({ summary: v })),

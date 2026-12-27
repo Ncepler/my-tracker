@@ -206,6 +206,28 @@ test('food icons: the meal name decides, then the biggest ingredient', async () 
   assert.equal(iconFor({ name: 'Mystery', icon: 'sushi' }), 'sushi');
 });
 
+test('pushups: 11:30pm New York in summer and winter, warning booked then cancelled', async () => {
+  const { zonedTime } = await import('../public/js/shared/pushups.js');
+  const { planPushupWarning } = await import('../lib/notify.js');
+  assert.equal(new Date(zonedTime('2026-07-01', 23, 30, 'America/New_York')).toISOString(), '2026-07-02T03:30:00.000Z');
+  assert.equal(new Date(zonedTime('2026-12-27', 23, 30, 'America/New_York')).toISOString(), '2026-12-28T04:30:00.000Z');
+  const calls = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, o) => { calls.push({ url, method: o.method, body: o.body && JSON.parse(o.body) }); return { ok: true }; };
+  try {
+    const settings = { timezone: 'America/New_York', ntfy: { enabled: true, topic: 'morsel-test-topic' } };
+    const now = new Date('2026-12-27T15:00:00Z');
+    await planPushupWarning([{ id: 'pushups-2026-12-27', sets: [30, 30] }], settings, now);
+    await planPushupWarning([{ id: 'pushups-2026-12-27', sets: [60, 40] }], settings, now);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(calls[0].body.sequence_id, 'pushups-2026-12-27');
+  assert.match(calls[0].body.message, /40 to go/);
+  assert.equal(calls[1].method, 'DELETE');
+  assert.match(calls[1].url, /morsel-test-topic\/pushups-2026-12-27$/);
+});
+
 test('reminders skip meals already logged', () => {
   const now = new Date('2026-01-01T17:00:00Z');
   const settings = { ...n.DEFAULT_SETTINGS };

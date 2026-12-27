@@ -1,6 +1,6 @@
 import { requireAuth } from '../lib/auth.js';
 import { sync, allRecords, settingsFrom } from '../lib/records.js';
-import { send } from '../lib/notify.js';
+import { send, planPushupWarning } from '../lib/notify.js';
 import { daySummary, dayKey } from '../public/js/shared/nutrition.js';
 
 export default async function handler(req, res) {
@@ -12,6 +12,9 @@ export default async function handler(req, res) {
     const changes = Array.isArray(req.body?.changes) ? req.body.changes : [];
     const records = await sync(changes);
     await afterLog(changes, records).catch((err) => console.error('notify failed', err));
+    if (changes.some((c) => c.kind === 'pushups' || c.id === 'settings')) {
+      await planPushupWarning(records, settingsFrom(records)).catch((err) => console.error('pushup warning failed', err));
+    }
     res.status(200).json({ records });
   } catch (err) {
     console.error(err);

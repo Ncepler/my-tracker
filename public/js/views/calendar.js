@@ -23,7 +23,7 @@ export function render(view, redraw) {
     month = dayKey(new Date(y, m - 1 + by, 1, 12)).slice(0, 7);
     redraw();
   };
-  const weights = store.all().filter((r) => r.kind === 'weight' && !r.deleted).sort((a, b) => a.date.localeCompare(b.date));
+  const weights = store.all().filter((r) => r.kind === 'weight' && !r.deleted).sort((a, b) => a.ts - b.ts);
   const toUnit = (kg) => (s.units === 'imperial' ? kg * 2.20462 : kg).toFixed(1);
 
   view.replaceChildren(

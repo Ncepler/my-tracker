@@ -204,6 +204,29 @@ input[type="text"], input[type="number"], input[type="password"], input[type="se
   @keyframes steam { 0% { opacity: 0; transform: translateY(3px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-3px); } }
 }
 
+/* pushups: a dark set table in both themes */
+.pushups { background: #0f0b19; color: #fff; border-radius: var(--radius); padding: 14px; margin-top: 8px; }
+.push-title { font-weight: 800; font-size: 20px; margin-bottom: 10px; }
+.push-title.done { color: #6fdca2; }
+.push-table { display: grid; grid-template-columns: 48px 1fr 1fr; gap: 8px; }
+.push-head { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #8d879e; }
+.push-cell { height: 48px; border-radius: 10px; background: #1b1626; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.push-cell.set { background: #262132; font-weight: 700; font-size: 19px; }
+.push-cell.prev { background: #262132; color: #b9b4c6; }
+.pushups .push-cell input { width: 100%; height: 100%; border: 0; border-radius: 10px; background: transparent; color: #fff; text-align: center; font-size: 22px; font-weight: 700; padding: 0; }
+.push-add { width: 100%; height: 44px; margin-top: 8px; border: 0; border-radius: 10px; background: #262132; color: #c9c4d6; font-weight: 700; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.push-add svg { width: 18px; height: 18px; }
+
+/* line charts */
+.chart { display: block; width: 100%; touch-action: pan-y; }
+.chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .goal { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.chart .series { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.chart .cross { stroke: var(--muted); stroke-width: 1; opacity: .5; }
+.chart .focus { fill: none; stroke: var(--accent); stroke-width: 2; }
+
 /* scanner */
 .viewfinder { position: relative; aspect-ratio: 3 / 4; max-height: 46dvh; width: 100%; background: #000; border-radius: var(--radius); overflow: hidden; }
 .viewfinder video { width: 100%; height: 100%; object-fit: cover; }
