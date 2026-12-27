@@ -10,7 +10,7 @@ A phone-first calorie and exercise tracker. Snap or upload a photo of your food,
 
    | Name | Value |
    |---|---|
-   | `APP_PASSCODE` | A password you make up. Make it long. |
+   | `APP_PASSCODE` | The number code you tap in to unlock. Exactly 6 digits. 10 wrong tries locks that phone out for 15 minutes. |
    | `ANTHROPIC_API_KEY` | Your Claude key from platform.claude.com. (Or skip this and paste it in the app's Settings.) |
    | `CRON_SECRET` | Any long random text. Needed for the reminders. |
 
@@ -20,7 +20,7 @@ A phone-first calorie and exercise tracker. Snap or upload a photo of your food,
 
 1. Open the Vercel address in **Safari** (iPhone) or **Chrome** (Android).
 2. iPhone: Share → **Add to Home Screen**. Android: menu → **Install app**.
-3. Open it **from the home screen**, then enter the passcode. (iPhone keeps the installed app's data separate from Safari, so set it up there.)
+3. Open it **from the home screen**, then tap in your code. (iPhone keeps the installed app's data separate from Safari, so set it up there.)
 4. Settings → About you → **Calculate my targets**.
 5. Settings → Notifications → **Make one** → copy it → in the ntfy app tap **+** and subscribe to that exact name → **Send a test**.
 

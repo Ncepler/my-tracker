@@ -160,6 +160,24 @@ test('recovery ideas follow the training, and the health report sorts help from 
   assert.equal(healthReport([], settings, '2026-01-10').score, null);
 });
 
+test('unlock: the code gets a token, only the token works elsewhere, and guessing is limited', async () => {
+  const { unlock, requireAuth } = await import('../lib/auth.js');
+  process.env.APP_PASSCODE = '482913';
+  const allowed = async (value) => requireAuth({ headers: { 'x-passcode': value } }, { status() { return this; }, json() {} });
+  try {
+    const { token } = await unlock('482913', 'phone');
+    assert.equal(await allowed(token), true);
+    assert.equal(await allowed('482913'), false);
+    const guesses = await Promise.all(Array.from({ length: 30 }, () => unlock('000000', 'attacker')));
+    assert.equal(guesses.filter((g) => !g.wait).length, 10);
+    assert.ok((await unlock('482913', 'attacker')).wait, 'locked out even with the right code');
+    assert.ok((await unlock('482913', 'phone')).token);
+    assert.ok((await unlock('482913', 'attacker', Date.now() + 16 * 60e3)).token);
+  } finally {
+    delete process.env.APP_PASSCODE;
+  }
+});
+
 test('reminders skip meals already logged', () => {
   const now = new Date('2026-01-01T17:00:00Z');
   const settings = { ...n.DEFAULT_SETTINGS };

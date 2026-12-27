@@ -1,8 +1,8 @@
 import { h, icon, closeSheet } from './ui.js';
 import * as store from './store.js';
-import { creds } from './api.js';
 import { dayKey } from './shared/nutrition.js';
 import { openAddMenu } from './add.js';
+import { keypad } from './keypad.js';
 import { closeBuilder } from './meal.js';
 import { stopVoice } from './voice.js';
 import * as today from './views/today.js';
@@ -38,19 +38,14 @@ function lock(message) {
   locked = true;
   closeSheet();
   tabs.hidden = true;
-  const input = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Passcode', 'aria-label': 'Passcode' });
-  view.replaceChildren(h('form', { class: 'stack', style: 'padding-top:18dvh', onsubmit: (e) => {
-    e.preventDefault();
-    creds.passcode = input.value.trim();
-    start();
-  } }, h('h1', {}, 'Morsel'), h('p', { class: 'muted' }, message || 'Enter the passcode you set in Vercel.'), input, h('button', { class: 'btn primary block' }, 'Unlock')));
+  view.replaceChildren(keypad(message, start));
 }
 
 async function start() {
   try {
     await store.loadConfig();
   } catch (err) {
-    if (err.status === 401) return lock(creds.passcode ? 'Wrong passcode. Try again.' : null);
+    if (err.status === 401) return lock();
     if (err.status === 503) return lock(err.message);
     // Offline: carry on with what's on the phone.
   }
@@ -67,7 +62,7 @@ window.addEventListener('hashchange', () => {
   draw();
   window.scrollTo(0, 0);
 });
-window.addEventListener('morsel:locked', () => !locked && lock('Enter your passcode again.'));
+window.addEventListener('morsel:locked', () => !locked && lock('Enter your code again.'));
 // Redraw after data changes, except chat, which repaints itself and must not lose the keyboard.
 store.onChange(() => { if (['today', 'calendar', 'health'].includes(route())) draw(); });
 
