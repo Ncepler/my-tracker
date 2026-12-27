@@ -4,7 +4,7 @@ Phone-first web app (PWA) for logging food and exercise. Own name and design.
 
 ## Pieces
 - public/  static app, no build step (plain ES modules)
-- api/     Vercel functions: chat, data (sync), foods, photo, notify, cron
+- api/     Vercel functions: chat, data (sync), foods, unlock, transcribe, notify, cron
 - lib/     auth, storage (Vercel Blob, local folder in dev), food search, Claude loop
 - data/    USDA foods, built by scripts/build-foods.py
 

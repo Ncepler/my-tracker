@@ -29,6 +29,7 @@ The ntfy topic works like a password: anyone who knows the name can read your no
 ## Using it
 
 - **+ → Snap my food** or **From library**. Add up to 5 angles of the same food (**+ angle**, or select several in your library). If the plate is on a kitchen scale, type the number in "On a scale?" (zero the scale with the empty plate first).
+- **Icons, not photos**: each meal gets one of 60 animated food drawings. Your photos stay on the phone and are never saved to storage.
 - **Meals with several items**: + → **Meal, item by item** (or Snap my food). One card per item: tap it, take or upload up to 8 photos (ingredient lists and labels count), tap **X**, then swipe the card right for the next item. **Analyze** sends the whole meal.
 - **While cooking**: + → **Scale calculator**. Pick a food, type a weight to get calories, or type calories to get the weight. Or just ask Chat.
 - **Talk**: tap the mic in Chat or on a meal item, speak, tap again. With `GROQ_API_KEY` set in Vercel (free key from console.groq.com) it uses Whisper. Without one it tries the browser's recognition, which is unreliable in iPhone home screen apps; the keyboard's mic always works.

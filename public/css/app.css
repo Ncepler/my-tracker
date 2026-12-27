@@ -193,6 +193,17 @@ input[type="text"], input[type="number"], input[type="password"], input[type="se
   @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
 }
 
+.food-thumb { display: grid; place-items: center; }
+.food { width: 80%; height: 80%; transform-origin: 50% 90%; }
+@media (prefers-reduced-motion: no-preference) {
+  .food { animation: food-in 420ms cubic-bezier(.23, 1, .32, 1) both, food-bob 3.200s ease-in-out 420ms infinite; }
+  .row:nth-child(2n) .food { animation-delay: 0s, -1.200s; }
+  .food.hot path[stroke="#b9bec6"] { animation: steam 2s ease-in-out infinite; }
+  @keyframes food-in { from { opacity: 0; transform: scale(.6) rotate(-12deg); } }
+  @keyframes food-bob { 0%, 70%, 100% { transform: none; } 78% { transform: translateY(-2px) rotate(-5deg); } 88% { transform: rotate(4deg); } }
+  @keyframes steam { 0% { opacity: 0; transform: translateY(3px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-3px); } }
+}
+
 /* scanner */
 .viewfinder { position: relative; aspect-ratio: 3 / 4; max-height: 46dvh; width: 100%; background: #000; border-radius: var(--radius); overflow: hidden; }
 .viewfinder video { width: 100%; height: 100%; object-fit: cover; }

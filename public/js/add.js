@@ -74,7 +74,6 @@ export function openExercise(existing) {
   const imperial = s.units === 'imperial';
   const KM = 1.60934;
   const draft = existing ? { ...existing } : { id: store.uid('e'), kind: 'exercise', date: store.state.date, exercise: 'run', intensity: 'medium', minutes: null, distanceKm: null };
-  let custom = Boolean(existing);
   const chips = h('div', { class: 'chips' });
   const distance = h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', value: draft.distanceKm ? String(Math.round((imperial ? draft.distanceKm / KM : draft.distanceKm) * 100) / 100) : '' });
   const minutes = h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '0', value: draft.minutes ? String(draft.minutes) : '' });
@@ -83,24 +82,28 @@ export function openExercise(existing) {
   const estimate = () => {
     draft.distanceKm = distanceField.hidden ? null : (Number(distance.value) || 0) * (imperial ? KM : 1) || null;
     draft.minutes = Number(minutes.value) || null;
-    if (!custom) kcal.value = String(estimateBurn({ type: draft.exercise, minutes: draft.minutes, distanceKm: draft.distanceKm, intensity: draft.intensity }, s.profile.weightKg) || '');
+    // Blank means "you work it out": the estimate shows as a hint and is used on save.
+    const guess = guessed();
+    kcal.placeholder = guess ? `About ${guess}` : 'Estimated for you';
   };
+  const guessed = () => estimateBurn({ type: draft.exercise, minutes: draft.minutes, distanceKm: draft.distanceKm, intensity: draft.intensity }, s.profile.weightKg);
   const draw = () => {
     chips.replaceChildren(...Object.entries(EXERCISE).map(([key, v]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(key === draft.exercise), onclick: () => { draft.exercise = key; draw(); estimate(); } }, v.label)));
     distanceField.hidden = !EXERCISE[draft.exercise].kmh;
   };
   distance.addEventListener('input', estimate);
   minutes.addEventListener('input', estimate);
-  kcal.addEventListener('input', () => (custom = kcal.value !== ''));
   draw();
+  estimate();
   const sheet = openSheet(existing ? 'Edit exercise' : 'Log exercise', h('div', { class: 'stack' },
     chips,
     h('div', { class: 'two' }, distanceField, h('label', { class: 'field' }, h('span', {}, 'Minutes'), minutes)),
     segmented([['light', 'Easy'], ['medium', 'Moderate'], ['hard', 'Hard']], draft.intensity, (v) => { draft.intensity = v; estimate(); }, 'Effort'),
-    h('label', { class: 'field' }, h('span', {}, 'Calories burned (estimate, edit if your watch says different)'), kcal),
+    h('label', { class: 'field' }, h('span', {}, 'Calories burned (leave blank if you don’t know)'), kcal),
     h('button', { class: 'btn primary block', onclick: () => {
-      const burned = Math.round(Number(kcal.value));
-      if (!(burned > 0)) return toast('Add a distance, minutes or calories.');
+      estimate();
+      const burned = Math.round(Number(kcal.value) || guessed());
+      if (!(burned > 0)) return toast('Add minutes or a distance so I can estimate.');
       const label = EXERCISE[draft.exercise].label;
       const extra = draft.distanceKm ? ` ${distance.value} ${imperial ? 'mi' : 'km'}` : draft.minutes ? ` ${draft.minutes} min` : '';
       store.save({ ...draft, ts: draft.ts || Date.now(), name: label + extra, kcal: burned });

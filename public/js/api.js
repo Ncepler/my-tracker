@@ -31,7 +31,6 @@ async function request(path, { method = 'GET', body } = {}) {
 
 export const getJson = (path) => request(path).then((r) => r.json());
 export const sendJson = (method, path, body) => request(path, { method, body }).then((r) => r.json());
-export const getBlob = (path) => request(path).then((r) => r.blob());
 
 /** Posts to /api/chat and calls onEvent for every line of the reply. */
 export async function chat(body, onEvent) {

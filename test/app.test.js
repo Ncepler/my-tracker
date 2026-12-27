@@ -197,6 +197,15 @@ test('sleep taps: 20 s to undo, asleep 10 min after, awake 5 min before', async 
   assert.equal(hoursSlept({ at, wakeAt: at + 60e3 }), null);
 });
 
+test('food icons: the meal name decides, then the biggest ingredient', async () => {
+  const { iconFor } = await import('../public/js/shared/foodicons.js');
+  assert.equal(iconFor({ name: 'Cheeseburger and fries' }), 'burger');
+  assert.equal(iconFor({ name: 'Watermelon' }), 'watermelon');
+  assert.equal(iconFor({ name: 'Dinner', items: [{ name: 'Butter', grams: 10 }, { name: 'Spaghetti, cooked', grams: 200 }] }), 'pasta');
+  assert.equal(iconFor({ name: 'Mystery' }), 'meal');
+  assert.equal(iconFor({ name: 'Mystery', icon: 'sushi' }), 'sushi');
+});
+
 test('reminders skip meals already logged', () => {
   const now = new Date('2026-01-01T17:00:00Z');
   const settings = { ...n.DEFAULT_SETTINGS };

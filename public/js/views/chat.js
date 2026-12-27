@@ -51,8 +51,7 @@ function logCard(card) {
     card.recordId = saved.id;
   } else {
     const old = card.recordId && store.get(card.recordId);
-    if (card.photoId) store.queuePhoto(card.photoId);
-    const saved = store.save({ id: card.recordId || store.uid('m'), kind: 'meal', date: card.date, ts: old?.ts || Date.now(), name: card.name, mealType: card.mealType, items: structuredClone(card.items), photoId: card.photoId || old?.photoId, via: 'chat' });
+    const saved = store.save({ id: card.recordId || store.uid('m'), kind: 'meal', date: card.date, ts: old?.ts || Date.now(), name: card.name, icon: card.icon, mealType: card.mealType, items: structuredClone(card.items), photoId: card.photoId || old?.photoId, via: 'chat' });
     card.recordId = saved.id;
   }
   card.state = 'logged';

@@ -7,6 +7,7 @@ import { recoveryTips } from '../shared/health.js';
 import { tipCards } from './health.js';
 import { openSleep, openWater, waterText } from '../habits.js';
 import { sleepButton } from '../sleeptimer.js';
+import { iconFor, iconSvg } from '../shared/foodicons.js';
 
 function ring(ratio) {
   const r = 46, c = 2 * Math.PI * r;
@@ -19,8 +20,8 @@ function ring(ratio) {
 export const bar = (ratio, color) => h('div', { class: 'bar' }, h('i', { style: `--c:${color};transform:scaleX(${Math.max(0, Math.min(ratio || 0, 1))})` }));
 
 export function thumb(meal) {
-  const box = h('div', { class: 'thumb' }, icon('food'));
-  if (meal.photoId) store.thumbFor(meal.photoId).then((src) => src && box.replaceWith(h('img', { class: 'thumb', src, alt: '' })));
+  const box = h('div', { class: 'thumb food-thumb' });
+  box.innerHTML = iconSvg(iconFor(meal)); // our own constant drawings
   return box;
 }
 

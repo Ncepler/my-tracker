@@ -1,6 +1,6 @@
 // The phone keeps its own copy of everything, then syncs with the server.
 import { DEFAULT_SETTINGS, dayKey, daySummary } from './shared/nutrition.js';
-import { getJson, sendJson, getBlob } from './api.js';
+import { getJson, sendJson } from './api.js';
 
 const load = (key, fallback) => {
   try {
@@ -95,8 +95,6 @@ export async function sync() {
       state.syncError = '';
       persist();
       if (moved || hadError) changed();
-      // After the log itself, so a photo problem never holds up the backup.
-      await uploadPhotos().catch((err) => console.warn('photo upload will retry', err));
     } catch (err) {
       const fresh = state.syncError !== err.message;
       state.syncError = err.message;
@@ -118,7 +116,7 @@ export async function loadConfig() {
   return state.config;
 }
 
-// ---- photos (IndexedDB, mirrored to Blob) ----
+// ---- photos (kept on this phone only, so the chat can show and resend them) ----
 const idb = new Promise((resolve, reject) => {
   const open = indexedDB.open('morsel', 1);
   open.onupgradeneeded = () => open.result.createObjectStore('photos');
@@ -136,35 +134,6 @@ async function tx(mode, fn) {
 
 export const putPhoto = (id, photo) => tx('readwrite', (s) => s.put(photo, id));
 export const getPhoto = (id) => tx('readonly', (s) => s.get(id)).catch(() => null);
-
-/** Marks a photo as worth keeping: it belongs to a logged meal. */
-export function queuePhoto(id) {
-  localStorage.setItem('morsel.uploads', JSON.stringify([...new Set([...load('morsel.uploads', []), id])]));
-}
-async function uploadPhotos() {
-  for (const id of load('morsel.uploads', [])) {
-    const photo = await getPhoto(id);
-    if (photo?.thumb) await sendJson('PUT', `/api/photo?id=${id}`, { data: photo.thumb });
-    localStorage.setItem('morsel.uploads', JSON.stringify(load('morsel.uploads', []).filter((x) => x !== id)));
-  }
-}
-
-export async function thumbFor(id) {
-  const local = await getPhoto(id);
-  if (local?.thumb) return local.thumb;
-  try {
-    const blob = await getBlob(`/api/photo?id=${id}`);
-    const thumb = await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.readAsDataURL(blob);
-    });
-    await putPhoto(id, { thumb });
-    return thumb;
-  } catch {
-    return null;
-  }
-}
 
 export async function shrink(dataUrl, max, quality) {
   const bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
