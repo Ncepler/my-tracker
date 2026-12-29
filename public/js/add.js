@@ -108,6 +108,11 @@ export function openExercise(existing) {
   const minutes = number(draft.minutes, 'Minutes');
   const kcal = number(existing?.ownKcal ? existing.kcal : null, 'Calories, if you know them');
   const result = h('div', { class: 'estimate num', role: 'status' });
+  // "Other" and "Sport" can be named. Names used before are one tap away.
+  const what = h('input', { type: 'text', value: draft.custom || '', maxlength: '60', 'aria-label': 'What was it?', placeholder: 'Like lacrosse or shoveling snow', autocapitalize: 'sentences' });
+  what.addEventListener('input', () => (draft.custom = what.value));
+  const named = h('div', { class: 'chips' });
+  const whatField = h('div', { class: 'stack' }, h('label', { class: 'field' }, h('span', {}, 'What was it?'), what), named);
   const quick = imperial ? [['1 mi', 1], ['2 mi', 2], ['5K', 3.11], ['5 mi', 5]] : [['2 km', 2], ['5 km', 5], ['8 km', 8], ['10 km', 10]];
   const distanceField = h('div', { class: 'stack' },
     h('label', { class: 'field' }, h('span', {}, `How far? (${imperial ? 'miles' : 'km'})`), distance),
@@ -123,6 +128,9 @@ export function openExercise(existing) {
   const draw = () => {
     chips.replaceChildren(...Object.entries(EXERCISE).map(([key, v]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(key === draft.exercise), onclick: () => { draft.exercise = key; draw(); estimate(); } }, v.label)));
     distanceField.hidden = !EXERCISE[draft.exercise].kmh;
+    whatField.hidden = !['other', 'sport'].includes(draft.exercise);
+    const used = store.all().filter((r) => r.kind === 'exercise' && !r.deleted && r.exercise === draft.exercise && r.custom).sort((a, b) => b.ts - a.ts);
+    named.replaceChildren(...[...new Set(used.map((r) => r.custom))].slice(0, 6).map((name) => h('button', { type: 'button', class: 'chip', onclick: () => { what.value = draft.custom = name; } }, name)));
   };
   for (const field of [distance, minutes, kcal]) field.addEventListener('input', estimate);
   draw();
@@ -134,6 +142,7 @@ export function openExercise(existing) {
       h('h2', {}, 'Or log other exercise'),
     ],
     chips,
+    whatField,
     distanceField,
     h('label', { class: 'field' }, h('span', {}, 'How long? (minutes, optional)'), minutes),
     segmented([['light', 'Easy'], ['medium', 'Moderate'], ['hard', 'Hard']], draft.intensity, (v) => { draft.intensity = v; estimate(); }, 'Effort'),
@@ -143,9 +152,10 @@ export function openExercise(existing) {
       estimate();
       const burned = Math.round(Number(kcal.value) || guessed());
       if (!(burned > 0)) return toast(result.textContent);
-      const label = EXERCISE[draft.exercise].label;
+      const custom = whatField.hidden ? '' : what.value.trim();
+      const label = custom || EXERCISE[draft.exercise].label;
       const extra = draft.distanceKm ? ` ${distance.value} ${imperial ? 'mi' : 'km'}` : draft.minutes ? ` ${draft.minutes} min` : '';
-      store.save({ ...draft, ownKcal: Boolean(Number(kcal.value)), ts: draft.ts || Date.now(), name: label + extra, kcal: burned });
+      store.save({ ...draft, custom, ownKcal: Boolean(Number(kcal.value)), ts: draft.ts || Date.now(), name: label + extra, kcal: burned });
       sheet.close();
       if (!existing) toast('Exercise logged');
     } }, existing ? 'Save' : 'Log it'),
